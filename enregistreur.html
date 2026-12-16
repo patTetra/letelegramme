@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>En Watture – Enregistreur de trajet</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#0c1426;color:#e9ecf2;font:16px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+h1{font:italic 800 24px -apple-system,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:6px 0 16px;color:#ffd21f}
+h1 small{display:block;font:600 12px -apple-system,sans-serif;letter-spacing:.14em;color:#8fa0cc;margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:#101a33;border:1px solid #22305a;font-size:14px;color:#cfd6ea}
+.dot{width:10px;height:10px;border-radius:50%;background:#7f90b8}
+.dot.ok{background:#2ee59d}.dot.mid{background:#ffd21f}.dot.bad{background:#ff5a4d}
+.big{display:block;width:100%;margin-top:18px;padding:26px 16px;border:0;border-radius:20px;background:#ffd21f;color:#13244d;font:800 24px -apple-system,sans-serif;cursor:pointer}
+.big.stop{background:#ff5a4d;color:#fff}
+.big:disabled{opacity:.45}
+.btn{display:block;width:100%;margin-top:10px;padding:15px;border-radius:14px;border:1px solid #2a3a6a;background:#0a1226;color:#e9ecf2;font:700 16px -apple-system,sans-serif;cursor:pointer;text-align:center;text-decoration:none}
+.btn.y{background:#ffd21f;color:#13244d;border-color:#ffd21f}
+.live{margin-top:18px;text-align:center}
+.time{font:900 76px/1 -apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.row{display:flex;gap:10px;margin-top:14px}
+.cell{flex:1;background:#101a33;border:1px solid #22305a;border-radius:16px;padding:12px 8px}
+.cell b{display:block;font:800 34px/1.1 -apple-system,sans-serif;font-variant-numeric:tabular-nums}
+.cell span{font-size:12px;color:#8fa0cc;letter-spacing:.08em;text-transform:uppercase}
+canvas{width:100%;aspect-ratio:1/1;max-height:300px;margin-top:14px;border-radius:18px;background:#0a1226;border:1px solid #22305a}
+.card{margin-top:18px;background:#101a33;border:1px solid #22305a;border-radius:16px;padding:14px 16px}
+.hint{font-size:13px;color:#8fa0cc;margin-top:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>En Watture<small>Enregistreur de trajet</small></h1>
+  <div class="pill"><span class="dot" id="dot"></span><span id="gps">GPS : recherche du signal…</span></div>
+
+  <div class="live" id="live" hidden>
+    <div class="time" id="tm">0:00</div>
+    <div class="row">
+      <div class="cell"><b id="sp">0</b><span>km/h</span></div>
+      <div class="cell"><b id="di">0,0</b><span>km</span></div>
+    </div>
+    <canvas id="cv" width="600" height="600"></canvas>
+  </div>
+
+  <button class="big" id="go" disabled>● Démarrer l'enregistrement</button>
+
+  <div class="card" id="done" hidden>
+    <div id="sum" style="font-weight:700"></div>
+    <button class="btn y" id="exp">Enregistrer le fichier du trajet</button>
+    <button class="btn" id="clr">Effacer ce trajet</button>
+    <div class="hint" id="msg"></div>
+  </div>
+
+  <p class="hint" id="help">Fixe le téléphone, lance l'enregistrement avant de partir et laisse cet écran ouvert pendant la conduite : l'écran reste allumé tout seul. À l'arrivée, appuie sur Arrêter, puis enregistre le fichier. Le lendemain, importe-le dans l'onglet « Trajet animé » de l'atelier.</p>
+</main>
+<script>
+const KEY='watture-trajet-rec';
+const $=id=>document.getElementById(id);
+let R={active:false,pts:[],dist:0,start:null,end:null};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.pts))R=Object.assign(R,s)}catch(e){}
+let wl=null,tick=0,lastSave=0,armed=false,acc=null,watch=null;
+const pad=n=>String(n).padStart(2,'0');
+const f1=v=>v.toFixed(1).replace('.',',');
+const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+pad(m):m)+':'+pad(s%60)};
+const stamp=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
+function save(force){const n=Date.now();if(!force&&n-lastSave<4000)return;lastSave=n;try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){$('msg').textContent='⚠ Mémoire du téléphone pleine : enregistre le fichier dès maintenant.'}}
+const hav=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+
+/* ----- GPS ----- */
+function gpsUI(a){
+  acc=a;const d=$('dot');
+  if(a==null){d.className='dot';$('gps').textContent='GPS : recherche du signal…';return}
+  d.className='dot '+(a<=15?'ok':a<=40?'mid':'bad');
+  $('gps').textContent=a<=15?`GPS : très bon signal (±${Math.round(a)} m)`:a<=40?`GPS : signal moyen (±${Math.round(a)} m)`:`GPS : signal faible (±${Math.round(a)} m)`;
+  if(!R.active)$('go').disabled=false;
+}
+function onPos(p){
+  const c=p.coords;gpsUI(c.accuracy);
+  if(!R.active)return;
+  if(c.accuracy>40)return;
+  const t=p.timestamp||Date.now(),last=R.pts[R.pts.length-1];
+  let lat=c.latitude,lon=c.longitude,v=(c.speed!=null&&c.speed>=0)?c.speed*3.6:null;
+  if(last){
+    const dt=(t-last[0])/1000;if(dt<.8)return;
+    const d=hav(last[1],last[2],lat,lon);
+    if(v==null)v=d/dt*3.6;
+    if(v<1.5){lat=last[1];lon=last[2];v=0}else R.dist+=d/1000;
+  }else if(v==null||v<1.5)v=0;
+  R.pts.push([t,+lat.toFixed(6),+lon.toFixed(6),c.altitude==null?null:Math.round(c.altitude),Math.round(v*10)/10,+R.dist.toFixed(3)]);
+  save();
+}
+function onErr(e){
+  $('dot').className='dot bad';
+  $('gps').textContent=e.code===1?'GPS refusé : autorise la localisation pour ce site dans les réglages.':'GPS indisponible, réessaie dehors.';
+}
+function startWatch(){
+  if(!navigator.geolocation){$('gps').textContent='Ce navigateur n’a pas de GPS.';return}
+  if(watch!=null)return;
+  watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+}
+async function lock(){try{if(navigator.wakeLock&&R.active)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function unlock(){try{if(wl){wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock();else save(true)});
+addEventListener('pagehide',()=>save(true));
+
+/* ----- écran ----- */
+function draw(){
+  const cv=$('cv'),x=cv.getContext('2d'),W=cv.width;x.clearRect(0,0,W,W);
+  const P=R.pts;if(P.length<2)return;
+  let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of P){a=Math.min(a,p[1]);b=Math.max(b,p[1]);c=Math.min(c,p[2]);d=Math.max(d,p[2])}
+  const k=Math.cos((a+b)/2*Math.PI/180),w=Math.max((d-c)*k,1e-5),h=Math.max(b-a,1e-5),s=(W-80)/Math.max(w,h),ox=(W-w*s)/2,oy=(W-h*s)/2;
+  const X=p=>ox+(p[2]-c)*k*s,Y=p=>W-oy-(p[1]-a)*s;
+  x.lineJoin=x.lineCap='round';x.beginPath();P.forEach((p,i)=>i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p)));x.strokeStyle='#ffd21f';x.lineWidth=8;x.stroke();
+  const L=P[P.length-1];x.beginPath();x.arc(X(L),Y(L),13,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=5;x.strokeStyle='#ffd21f';x.stroke();
+}
+function ui(){
+  const P=R.pts,L=P[P.length-1];
+  if(R.active){$('live').hidden=false;$('tm').textContent=mmss((Date.now()-R.start)/1000);$('sp').textContent=L?Math.round(L[4]):0;$('di').textContent=f1(R.dist);draw();
+    $('go').textContent='■ Arrêter l’enregistrement';$('go').className='big stop';$('done').hidden=true;$('help').hidden=true;$('go').disabled=false}
+  else{
+    $('go').textContent=P.length?'● Nouveau trajet':'● Démarrer l\'enregistrement';$('go').className='big';
+    $('help').hidden=!!P.length;
+    if(P.length>=2){$('live').hidden=false;$('tm').textContent=mmss((P[P.length-1][0]-P[0][0])/1000);$('sp').textContent=Math.round(Math.max(...P.map(p=>p[4])));$('di').textContent=f1(R.dist);draw();
+      $('done').hidden=false;$('sum').textContent=`Trajet du ${stamp(P[0][0]).slice(8,10)}/${stamp(P[0][0]).slice(5,7)} à ${stamp(P[0][0]).slice(11,16)} : ${mmss((P[P.length-1][0]-P[0][0])/1000)}, ${f1(R.dist)} km, ${P.length} points.`;
+      document.querySelector('.cell span').textContent='km/h max'}
+    else{$('live').hidden=true;$('done').hidden=true}
+  }
+}
+function begin(){
+  R={active:true,pts:[],dist:0,start:Date.now(),end:null};save(true);lock();ui();
+  clearInterval(tick);tick=setInterval(ui,1000);
+}
+function end(){
+  R.active=false;R.end=Date.now();save(true);unlock();clearInterval(tick);
+  document.querySelector('.cell span').textContent='km/h max';ui();
+}
+$('go').onclick=()=>{
+  if(R.active){end();return}
+  if(R.pts.length>=2&&!$('go').dataset.sure){$('go').dataset.sure=1;$('go').textContent='Appuie encore pour effacer l’ancien et recommencer';setTimeout(()=>{delete $('go').dataset.sure;ui()},4000);return}
+  delete $('go').dataset.sure;document.querySelector('.cell span').textContent='km/h';begin();
+};
+$('clr').onclick=()=>{
+  if(!$('clr').dataset.sure){$('clr').dataset.sure=1;$('clr').textContent='Appuie encore pour effacer pour de bon';setTimeout(()=>{delete $('clr').dataset.sure;$('clr').textContent='Effacer ce trajet'},4000);return}
+  R={active:false,pts:[],dist:0,start:null,end:null};save(true);delete $('clr').dataset.sure;$('clr').textContent='Effacer ce trajet';$('msg').textContent='';ui();
+};
+
+/* ----- fichier CSV (lisible par l'onglet « Trajet animé ») ----- */
+function toCSV(){
+  const rows=['"Timestamp (CET)","Latitude","Longitude","Elevation (m)","Speed (km/h)","Odometer (km)"'];
+  for(const p of R.pts)rows.push(`"${stamp(p[0])}","${p[1]}","${p[2]}","${p[3]==null?'':p[3]}","${p[4]}","${p[5]}"`);
+  return rows.join('\n')+'\n';
+}
+$('exp').onclick=async()=>{
+  const P=R.pts;if(P.length<3)return;
+  const d=new Date(P[0][0]),name=`trajet-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}h${pad(d.getMinutes())}.csv`;
+  const file=new File([toCSV()],name,{type:'text/csv'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});$('msg').textContent='Fichier prêt : '+name;return}}catch(e){if(e&&e.name==='AbortError')return}
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  $('msg').textContent='Fichier téléchargé : '+name+'. Cherche-le dans tes téléchargements.';
+};
+startWatch();
+if(R.active){tick=setInterval(ui,1000);lock()}
+ui();
+</script>
+</body>
+</html>
