@@ -1410,13 +1410,13 @@ function renderWidget(ctx,W,H,aa,opt){
   const vx=x0+sz/2,vy=y0+sz/2,X=wx=>(wx-cam.cx)*cam.S+vx,Yf=wy=>(wy-cam.cy)*cam.S+vy;
   ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=30;rr(ctx,x0,y0,sz,sz,30);ctx.fillStyle='#0c1426';ctx.fill();ctx.restore();
   ctx.save();rr(ctx,x0,y0,sz,sz,30);ctx.clip();
-  const lt=st.bg==='clair';
-  ctx.fillStyle=lt?'#eef1f5':'#0c1426';ctx.fillRect(x0,y0,sz,sz);
-  let td=0;if(st.bg==='carte'||lt)td=drawTiles(ctx,cam.cx,cam.cy,cam.S,vx,vy,x0+sz,y0+sz,x0,y0,st.bg);
+  const lt=st.bg==='clair'||st.bg==='plan';
+  ctx.fillStyle=lt?'#f3f4f6':'#0c1426';ctx.fillRect(x0,y0,sz,sz);
+  let td=0;if(st.bg==='plan'){if(PL){planDraw(ctx,cam.cx,cam.cy,cam.S,vx,vy);td=2}}else if(st.bg==='carte'||lt)td=drawTiles(ctx,cam.cx,cam.cy,cam.S,vx,vy,x0+sz,y0+sz,x0,y0,st.bg);
   if(td){if(!lt){ctx.fillStyle='rgba(8,16,34,.2)';ctx.fillRect(x0,y0,sz,sz)}}
   else{ctx.strokeStyle=lt?'rgba(30,45,80,.08)':'rgba(255,255,255,.05)';ctx.lineWidth=2;const g=90,ox=((vx-cam.cx*cam.S)%g+g)%g,oy=((vy-cam.cy*cam.S)%g+g)%g;ctx.beginPath();for(let x=x0+ox%g;x<x0+sz;x+=g){ctx.moveTo(x,y0);ctx.lineTo(x,y0+sz)}for(let y=y0+oy%g;y<y0+sz;y+=g){ctx.moveTo(x0,y);ctx.lineTo(x0+sz,y)}ctx.stroke()}
   const sc=sz/580*(follow?1:.85);
-  trail(ctx,X,Yf,pos,V,sc,lt);
+  trail(ctx,X,Yf,pos,V,sc,lt&&(st.bg!=='plan'||!!PL));
   const dot=(wx,wy,col)=>{const x=X(wx),y=Yf(wy);ctx.beginPath();ctx.arc(x,y,11*sc+3,0,7);ctx.fillStyle='#0b1f3a';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=col;ctx.stroke()};
   dot(D.P[0].wx,D.P[0].wy,'#fff');
   for(const mk of marks())if(T>=mk.t){const q=at(mk.t);dot(q.x,q.y,Y)}
@@ -1426,7 +1426,7 @@ function renderWidget(ctx,W,H,aa,opt){
     tx(ctx,String(Math.round(V.spd)),bx+w*.5-sz*.04,by+h*.7,`900 ${Math.round(h*.62)}px ${FT}`,'#fff','right');tx(ctx,'km/h',bx+w*.5-sz*.025,by+h*.7,`700 ${Math.round(h*.3)}px ${FB}`,'#9fb0d8','left')}
   if(st.tim!==false){const w=sz*.3,h=sz*.15,bx=x0+sz-w-14,by=y0+sz-h-14;rr(ctx,bx,by,w,h,h/2);ctx.fillStyle='rgba(8,16,34,.88)';ctx.fill();
     tx(ctx,mmss(T),bx+w/2,by+h*.7,`900 ${Math.round(h*.58)}px ${FT}`,'#fff','center')}
-  if(td)tx(ctx,'© OpenStreetMap · © CARTO',x0+sz-10,y0+20,`400 12px ${FR}`,lt?'rgba(30,45,80,.65)':'rgba(255,255,255,.55)','right');
+  if(td)tx(ctx,td===2?'© OpenStreetMap':'© OpenStreetMap · © CARTO',x0+sz-10,y0+20,`400 12px ${FR}`,lt?'rgba(30,45,80,.65)':'rgba(255,255,255,.55)','right');
   ctx.restore();
   rr(ctx,x0,y0,sz,sz,30);ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=3;ctx.stroke();
   ctx.setTransform(1,0,0,1,0,0);
@@ -1447,12 +1447,13 @@ function render(ctx,W,H,aa,opt={}){
   let tilesDrawn=0;
   if(st.bg!=='transp'){
     ctx.fillStyle='#0c1426';ctx.fillRect(0,0,VW,VH);
-    if(st.bg==='carte'||st.bg==='clair')tilesDrawn=drawTiles(ctx,cam.cx,cam.cy,cam.S,vx,vy,VW,VH,0,0,st.bg);
+    if(st.bg==='plan'&&PL){ctx.fillStyle='#f3f4f6';ctx.fillRect(0,0,VW,VH);planDraw(ctx,cam.cx,cam.cy,cam.S,vx,vy);tilesDrawn=2}
+    else if(st.bg==='carte'||st.bg==='clair')tilesDrawn=drawTiles(ctx,cam.cx,cam.cy,cam.S,vx,vy,VW,VH,0,0,st.bg);
     if(!tilesDrawn){ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=2;const g=160,ox=((vx-cam.cx*cam.S)%g+g)%g,oy=((vy-cam.cy*cam.S)%g+g)%g;ctx.beginPath();for(let x=ox;x<VW;x+=g){ctx.moveTo(x,0);ctx.lineTo(x,VH)}for(let y=oy;y<VH;y+=g){ctx.moveTo(0,y);ctx.lineTo(VW,y)}ctx.stroke()}
-    else{ctx.fillStyle='rgba(8,16,34,.18)';ctx.fillRect(0,0,VW,VH)}
+    else if(st.bg==='carte'){ctx.fillStyle='rgba(8,16,34,.18)';ctx.fillRect(0,0,VW,VH)}
   }
   ctx.lineJoin='round';ctx.lineCap='round';
-  trail(ctx,X,Yf,pos,V,follow?1:.75,st.bg==='clair');
+  trail(ctx,X,Yf,pos,V,follow?1:.75,st.bg==='clair'||(st.bg==='plan'&&!!PL));
   /* départ / repères / arrivée */
   const pin=(wx,wy,col,label,lab2)=>{const x=X(wx),y=Yf(wy);ctx.beginPath();ctx.arc(x,y,17,0,7);ctx.fillStyle='#0b1f3a';ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=col;ctx.stroke();ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fillStyle=col;ctx.fill();
     if(label){ctx.font=`700 26px ${FB}`;const w=ctx.measureText(label).width+30;let lx=x+28,ly=y-22;if(lx+w>VW-30)lx=x-28-w;rr(ctx,lx,ly-26,w,44,12);ctx.fillStyle='rgba(8,16,34,.88)';ctx.fill();tx(ctx,label,lx+15,ly+5,`700 26px ${FB}`,'#fff')}};
@@ -1460,7 +1461,7 @@ function render(ctx,W,H,aa,opt={}){
   for(const m of marks()){if(T>=m.t){const p=at(m.t);pin(p.x,p.y,Y,m.short)}}
   if(T>=D.dur-.01&&aa>=st.dur){const L=D.P[D.P.length-1];pin(L.wx,L.wy,G,'Arrivée')}
   carMark(ctx,X(pos.x),Yf(pos.y),pos.h,opt.still,1);
-  if(tilesDrawn){tx(ctx,'© OpenStreetMap · © CARTO',VW-30,VH-BAND-14,`400 15px ${FR}`,'rgba(255,255,255,.55)','right')}
+  if(tilesDrawn){tx(ctx,tilesDrawn===2?'© OpenStreetMap':'© OpenStreetMap · © CARTO',VW-30,VH-BAND-14,`400 15px ${FR}`,st.bg==='carte'?'rgba(255,255,255,.55)':'rgba(30,45,80,.65)','right')}
   /* ===== bandeau bas ===== */
   const g=ctx.createLinearGradient(0,VH-BAND-80,0,VH);g.addColorStop(0,'rgba(8,16,34,0)');g.addColorStop(.45,'rgba(8,16,34,.78)');g.addColorStop(1,'rgba(8,16,34,.94)');
   ctx.fillStyle=g;ctx.fillRect(0,VH-BAND-80,VW,BAND+80);
@@ -1521,6 +1522,81 @@ function render(ctx,W,H,aa,opt={}){
   ctx.setTransform(1,0,0,1,0,0);
 }
 
+
+/* ---------- plan de la ville (rues téléchargées une fois, puis dessinées en vectoriel) ---------- */
+const PLK='watture-plan',PLFILE='plan-trajet.json';
+let PL=null,PLRAW=null;
+const PLW={m:[16,3.2],p:[13,2.8],s:[11,2.4],t:[9,2.0],r:[7,1.5],l:[5,1.2]};
+const PLCLS={motorway:'m',trunk:'m',motorway_link:'m',trunk_link:'m',primary:'p',primary_link:'p',secondary:'s',secondary_link:'s',tertiary:'t',tertiary_link:'t',unclassified:'r',residential:'r',living_street:'l',pedestrian:'l'};
+function planEncode(bbox,ways){
+  const Q0=[Math.round(bbox[0]*1e5),Math.round(bbox[1]*1e5)];
+  return{v:1,bbox,q0:Q0,w:ways.map(([c,pts])=>{const o=[c];let px=0,py=0;for(let i=0;i<pts.length;i+=2){const x=Math.round(pts[i]*1e5)-Q0[1],y=Math.round(pts[i+1]*1e5)-Q0[0];o.push(i?x-px:x,i?y-py:y);px=x;py=y}return o})}}
+function planDecode(r){
+  const ways=r.w.map(o=>{const pts=[];let x=0,y=0;for(let i=1;i<o.length;i+=2){x+=o[i];y+=o[i+1];pts.push((x+r.q0[1])/1e5,(y+r.q0[0])/1e5)}return[o[0],pts]});
+  return{bbox:r.bbox,ways}}
+function planFromElements(els,bbox){
+  const ways=[];
+  for(const e of els){if(e.type!=='way'||!e.geometry||e.geometry.length<2)continue;const t=e.tags||{};let c=null;
+    if(t.highway&&PLCLS[t.highway])c=PLCLS[t.highway];
+    else if(t.natural==='water'||t.waterway==='riverbank'||t.landuse==='reservoir')c='w';
+    else if(t.waterway==='river'||t.waterway==='canal')c='v';
+    else if(t.natural==='coastline')c='c';
+    else if(t.railway==='rail')c='f';
+    else if(t.leisure==='park'||t.leisure==='garden')c='g';
+    if(!c)continue;
+    const pts=[];for(const g of e.geometry){pts.push(g.lon,g.lat)}
+    ways.push([c,pts])}
+  return{bbox,ways}}
+function planSet(raw,fromUser){
+  PLRAW=raw;const wx=mx((raw.bbox[1]+raw.bbox[3])/2),wy=my((raw.bbox[0]+raw.bbox[2])/2),U=1e7,G={};
+  for(const[c,pts]of raw.ways){const P=G[c]||(G[c]=new Path2D());
+    for(let i=0;i<pts.length;i+=2){const x=(mx(pts[i])-wx)*U,y=(my(pts[i+1])-wy)*U;i?P.lineTo(x,y):P.moveTo(x,y)}
+    if(c==='w'||c==='g')P.closePath()}
+  PL={wx,wy,U,G,lat:(raw.bbox[0]+raw.bbox[2])/2,n:raw.ways.length};
+  if(fromUser&&!st.bgSet){st.bg='plan';save()}
+}
+function planDraw(ctx,cx,cy,S,vx,vy){
+  const f=S/PL.U,ppm=S/(40075017*Math.cos(PL.lat*Math.PI/180));
+  ctx.save();ctx.translate(vx+(PL.wx-cx)*S,vy+(PL.wy-cy)*S);ctx.scale(f,f);ctx.lineJoin='round';ctx.lineCap='round';
+  const G=PL.G,px=v=>v/f;
+  if(G.g){ctx.fillStyle='#e3eddd';ctx.fill(G.g)}
+  if(G.w){ctx.fillStyle='#cfe3f3';ctx.fill(G.w)}
+  if(G.v){ctx.strokeStyle='#cfe3f3';ctx.lineWidth=px(Math.max(2,7*ppm));ctx.stroke(G.v)}
+  if(G.c){ctx.strokeStyle='#b8d3e8';ctx.lineWidth=px(2);ctx.stroke(G.c)}
+  if(G.f){ctx.strokeStyle='#c0c6cf';ctx.lineWidth=px(Math.max(1.5,3*ppm));ctx.setLineDash([px(6),px(5)]);ctx.stroke(G.f);ctx.setLineDash([])}
+  const order=['l','r','t','s','p','m'];
+  for(const c of order)if(G[c]){const[m,mn]=PLW[c];ctx.strokeStyle=(c==='p'||c==='m'||c==='s')?'#c6cdd7':'#d9dde4';ctx.lineWidth=px(Math.max(mn,m*ppm)+2.4);ctx.stroke(G[c])}
+  for(const c of order)if(G[c]){const[m,mn]=PLW[c];ctx.strokeStyle='#ffffff';ctx.lineWidth=px(Math.max(mn,m*ppm));ctx.stroke(G[c])}
+  ctx.restore()}
+function planSVG(){
+  const[s0,w0,n0,e0]=PLRAW.bbox,k=Math.cos((s0+n0)/2*Math.PI/180),X=lon=>((lon-w0)*k*111320).toFixed(1),Y=lat=>((n0-lat)*111320).toFixed(1);
+  const W=((e0-w0)*k*111320).toFixed(0),H=((n0-s0)*111320).toFixed(0),by={};
+  for(const[c,pts]of PLRAW.ways){let d='';for(let i=0;i<pts.length;i+=2)d+=(i?'L':'M')+X(pts[i])+' '+Y(pts[i+1]);if(c==='w'||c==='g')d+='Z';(by[c]||(by[c]=[])).push(d)}
+  const path=(c,attrs)=>by[c]?`<path ${attrs} d="${by[c].join(' ')}"/>`:'';
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#f3f4f6"/><g stroke-linejoin="round" stroke-linecap="round" fill="none">`;
+  o+=path('g','fill="#e3eddd"')+path('w','fill="#cfe3f3"')+path('v','stroke="#cfe3f3" stroke-width="7"')+path('c','stroke="#b8d3e8" stroke-width="2"')+path('f','stroke="#c0c6cf" stroke-width="3" stroke-dasharray="8 6"');
+  for(const c of ['l','r','t','s','p','m'])o+=path(c,`stroke="${(c==='p'||c==='m'||c==='s')?'#c6cdd7':'#d9dde4'}" stroke-width="${PLW[c][0]+3}"`);
+  for(const c of ['l','r','t','s','p','m'])o+=path(c,`stroke="#ffffff" stroke-width="${PLW[c][0]}"`);
+  return o+'</g></svg>'}
+async function planFetch(){
+  if(!D)throw new Error('charge d’abord le trajet');
+  let a=90,b=90,c=-90,d=-180;a=1e9;b=1e9;c=-1e9;d=-1e9;
+  for(const p of D.P){a=Math.min(a,p.lat);c=Math.max(c,p.lat);b=Math.min(b,p.lon);d=Math.max(d,p.lon)}
+  const my_=Math.max((c-a)*.5,.01),mx_=Math.max((d-b)*.5,.014);
+  const bb=[+(a-my_).toFixed(4),+(b-mx_).toFixed(4),+(c+my_).toFixed(4),+(d+mx_).toFixed(4)],bs=bb.join(',');
+  const q=`[out:json][timeout:60];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"](${bs});way["natural"="water"](${bs});way["waterway"~"^(river|riverbank|canal)$"](${bs});way["natural"="coastline"](${bs});way["railway"="rail"](${bs});way["leisure"~"^(park|garden)$"](${bs}););out geom;`;
+  let last;
+  for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://lz4.overpass-api.de/api/interpreter']){
+    try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),70000);
+      const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});clearTimeout(tm);
+      if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+      const raw=planFromElements(j.elements||[],bb);if(raw.ways.length<10)throw new Error('plan vide');return raw}
+    catch(e){last=e}}
+  throw last}
+function planStore(){try{localStorage.setItem(PLK,JSON.stringify(planEncode(PLRAW.bbox,PLRAW.ways)));return true}catch(e){return false}}
+function planLoadStored(){try{const r=JSON.parse(localStorage.getItem(PLK));if(r&&r.w){planSet(planDecode(r),false);return true}}catch(e){}return false}
+function planUI(){const el=E('tjPlanInfo');if(!el)return;el.textContent=PL?`Plan chargé : ${PL.n} tracés (rues, eau, voies ferrées).`:'Aucun plan chargé : fond quadrillé en attendant.'}
+
 /* ---------- interface ---------- */
 const CSS=`
 #trajMain{display:none;flex:1;min-height:0;overflow:auto;padding-bottom:30px}
@@ -1548,6 +1624,13 @@ const PANEL=`
 <label>Taille</label><select id="tjSize"><option value="S">Petite</option><option value="M">Moyenne</option><option value="L">Grande</option></select>
 <label class="chk"><input type="checkbox" id="tjSpd"> Afficher la vitesse</label>
 <label class="chk"><input type="checkbox" id="tjTim"> Afficher la durée du trajet</label>
+<h2>Plan de la ville</h2>
+<div class="hint" id="tjPlanInfo" style="margin:0 0 6px"></div>
+<button class="btn2" id="tjPlanGet" style="margin-top:0">Télécharger le plan autour du trajet</button>
+<button class="btn2" id="tjPlanSave">Enregistrer le plan (.json)</button>
+<button class="btn2" id="tjPlanSvg">Exporter le plan en SVG</button>
+<button class="btn2" id="tjPlanLoad">Charger un plan (.json)…</button><input type="file" id="tjPlanFile" accept=".json,application/json" hidden>
+<div class="hint">À faire une seule fois : les rues viennent d'OpenStreetMap, sans clé. Mets ensuite le fichier <b>plan-trajet.json</b> à côté de index.html sur GitHub : l'appli le charge toute seule, sans internet.</div>
 <h2>Export</h2>
 <div class="hint" style="margin:0 0 6px">Le fichier est en plein cadre avec fond transparent : tu le poses sur la piste au-dessus de la vidéo, sans rien régler.</div>
 <label>Définition (celle de ta vidéo)</label><select id="tjRes"><option value="1280">1280 × 720</option><option value="1920" selected>1920 × 1080</option><option value="3840">3840 × 2160</option></select>
@@ -1559,7 +1642,7 @@ const PANEL=`
 <label>Affichage</label><select id="tjView"><option value="incrust">Incrustation (coin de la vidéo)</option><option value="complet">Tableau complet plein écran</option></select>
 <label>Caméra</label><select id="tjCam"><option value="ensemble">Trajet entier visible</option><option value="suivi">Suivi de la voiture (zoom)</option></select>
 <div id="tjZoomBox"><label>Zoom du suivi : <b id="tjZoomV"></b></label><input type="range" id="tjZoom" min="14" max="19" step="0.25"></div>
-<label>Fond</label><select id="tjBg"><option value="clair">Plan clair, ville (internet)</option><option value="carte">Plan sombre (internet)</option><option value="sombre">Sans plan, fond sombre</option><option value="transp">Transparent (tableau complet)</option></select>
+<label>Fond</label><select id="tjBg"><option value="plan">Plan de la ville (clair)</option><option value="sombre">Sans plan, fond sombre</option><option value="transp">Transparent (tableau complet)</option></select>
 <label>Titre (tableau complet)</label><input type="text" id="tjTitle" maxlength="34">
 <label>Sous-titre (tableau complet)</label><input type="text" id="tjSub" maxlength="48">
 <label class="chk"><input type="checkbox" id="tjAuto"> Repères automatiques (manœuvres, arrêts)</label>
@@ -1630,12 +1713,22 @@ function localRec(){
     return['"Timestamp (CET)","Latitude","Longitude","Elevation (m)","Speed (km/h)","Odometer (km)"'].concat(r.pts.map(p=>`"${stamp(p[0])}","${p[1]}","${p[2]}","${p[3]==null?'':p[3]}","${p[4]}","${p[5]}"`)).join('\n')}catch(e){return null}}
 function mount(panelEl,mainEl,state,saveFn){
   st=state;save=saveFn||(()=>{});
-  if(!st.corner)st.corner='br';if(!st.size)st.size='M';if(st.dur==null)st.dur=30;if(!st.cam)st.cam='ensemble';if(st.zoom==null)st.zoom=17;if(!st.bg)st.bg='clair';if(!st.bgSet)st.bg='clair';if(st.auto==null)st.auto=true;if(!st.marks)st.marks=[];
+  if(!st.corner)st.corner='br';if(!st.size)st.size='M';if(st.dur==null)st.dur=30;if(!st.cam)st.cam='ensemble';if(st.zoom==null)st.zoom=17;if(!st.bg||st.bg==='clair'||st.bg==='carte')st.bg='plan';if(!st.bgSet)st.bg='plan';if(st.auto==null)st.auto=true;if(!st.marks)st.marks=[];
   if(!document.getElementById('tjCss')){const s=document.createElement('style');s.id='tjCss';s.textContent=CSS;document.head.appendChild(s)}
   panelEl.innerHTML=PANEL;mainEl.innerHTML=MAIN;
   if(typeof makeZip==='function'&&typeof getFFmpeg==='function'){E('tjZip').style.display='';E('tjMov').style.display=''}
   const loc=localRec();if(loc)E('tjLocal').style.display='';
   E('tjLocal').onclick=()=>{const c=localRec();if(c&&setData(c,true))E('tjMsg').textContent='✔ Trajet de cet appareil chargé.'};
+  planUI();
+  E('tjPlanGet').onclick=async()=>{const m=E('tjMsg'),b=E('tjPlanGet');b.disabled=true;m.textContent='Téléchargement du plan (jusqu’à une minute)…';
+    try{const raw=await planFetch();planSet(raw,true);const ok=planStore();planUI();fillUI();redraw();m.textContent='✔ Plan chargé ('+raw.ways.length+' tracés).'+(ok?'':' Mémoire pleine : enregistre le fichier .json.')}
+    catch(e){m.textContent='⚠ Plan indisponible ('+(e&&e.message||e)+'). Réessaie, ou charge un fichier .json.'}
+    b.disabled=false};
+  E('tjPlanSave').onclick=()=>{if(!PLRAW){E('tjMsg').textContent='Télécharge d’abord le plan.';return}dlLink(new Blob([JSON.stringify(planEncode(PLRAW.bbox,PLRAW.ways))],{type:'application/json'}),PLFILE)};
+  E('tjPlanSvg').onclick=()=>{if(!PLRAW){E('tjMsg').textContent='Télécharge d’abord le plan.';return}dlLink(new Blob([planSVG()],{type:'image/svg+xml'}),'plan-trajet.svg')};
+  E('tjPlanLoad').onclick=()=>E('tjPlanFile').click();
+  E('tjPlanFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(String(r.result));planSet(planDecode(j),true);planStore();planUI();fillUI();redraw();E('tjMsg').textContent='✔ Plan chargé.'}catch(er){E('tjMsg').textContent='⚠ Fichier de plan non reconnu.'}};r.readAsText(f);e.target.value=''};
+  if(!PL){if(!planLoadStored()){try{fetch(PLFILE).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.w){planSet(planDecode(j),true);planUI();fillUI();redraw()}}).catch(()=>{})}catch(_){}}planUI()}
   E('tjLoad').onclick=()=>E('tjFile').click();
   E('tjFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(setData(String(r.result),true)){E('tjMsg').textContent='✔ '+f.name+' chargé.'}};r.readAsText(f);e.target.value=''};
   const up=(k,v,keep)=>{st[k]=v;save();if(!keep)fillUI();redraw()};
@@ -1654,7 +1747,7 @@ function mount(panelEl,mainEl,state,saveFn){
   fillUI();if(D)redraw();else{const x=E('tjCv').getContext('2d');x.fillStyle='#0c1426';x.fillRect(0,0,1280,720);x.fillStyle='#9fb0d8';x.font='28px sans-serif';x.textAlign='center';x.fillText('Importe le CSV du trajet pour voir l’animation',640,360)}
 }
 function show(on){document.body.classList.toggle('traj',on);if(!on&&playing)setPlay(false);else if(on&&D)redraw()}
-return{mount,show,setData,redraw,get has(){return !!D}};
+return{mount,show,setData,redraw,planFromElements,planSet,planEncode,planDecode,get has(){return !!D}};
 })();
 
 S.tj=S.tj||{};if(S.tj.title==null)S.tj.title=(S.title&&S.title!=='Le verdict')?S.title:'';TJ.mount($('pTraj'),$('trajMain'),S.tj,save);
