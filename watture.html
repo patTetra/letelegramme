@@ -145,6 +145,9 @@ body.story.sbprev .sbedit{display:none}
     <label>Nom de l'épreuve</label><input type="text" id="name" maxlength="40">
     <label>Pictogramme</label>
     <select id="icon"><option value="auto">Automatique (selon le nom)</option><option value="seat">Siège auto</option><option value="park">Stationnement</option><option value="trunk">Coffre</option><option value="wheel">Maniabilité</option><option value="bolt">Éclair</option><option value="none">Aucun</option></select>
+    <button class="btn2" id="icoUp" style="margin-top:6px">Importer mon picto (SVG)…</button><input type="file" id="icoFile" accept=".svg,image/svg+xml" hidden>
+    <button class="btn2" id="icoDel" style="display:none">Retirer ce picto</button>
+    <div class="hint" id="icoMsg">Un SVG d'une seule couleur (noir, par exemple) donne le meilleur résultat : l'appli le recolore selon le thème.</div>
     <label>Note : <b id="noteTxt"></b> / 5</label>
     <input type="range" id="noteR" min="0" max="5" step="0.5">
     <input type="number" id="note" min="0" max="5" step="0.1" style="margin-top:6px">
@@ -199,7 +202,7 @@ body.story.sbprev .sbedit{display:none}
     <h2>Caractéristiques</h2>
     <label>Longueur (m)</label><input type="text" id="prLen" maxlength="8">
     <label>Largeur (m)</label><input type="text" id="prWid" maxlength="8">
-    <label>Poids (kg)</label><input type="text" id="prKg" maxlength="8">
+    <label>Places assises</label><input type="text" id="prSeats" maxlength="2" inputmode="numeric">
     <label>Autonomie WLTP (km)</label><input type="text" id="prRng" maxlength="8">
     <label>Prise de recharge</label><select id="prPlug"><option value="ccs">CCS</option><option value="type2">Type 2</option><option value="">Ne pas afficher</option></select>
     <label>Puissance de recharge maximale (kW, facultatif)</label><input type="text" id="prKw" maxlength="8">
@@ -376,7 +379,7 @@ const ICONS={
 function iconGuess(n){n=(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   if(/siege|bebe|enfant|isofix/.test(n))return'seat';if(/park|stationn|creneau|garer|manoeuv|manœuv/.test(n))return'park';
   if(/coffre|bagage|valise|chargement|objet|rabatt|course/.test(n))return'trunk';if(/maniab|rue|etroit|demi|virage|direction|volant|braquage|conduite|ville/.test(n))return'wheel';return'bolt'}
-function iconAt(c,key,x,y,size,col,bg){if(!ICONS[key])return;c.save();c.translate(x,y);c.scale(size/100,size/100);ICONS[key](c,col,bg);c.restore()}
+function iconAt(c,key,x,y,size,col,bg){if(!ICONS[key]){myIconAt(c,key,x,y,size,col);return}c.save();c.translate(x,y);c.scale(size/100,size/100);ICONS[key](c,col,bg);c.restore()}
 
 /* ============ éléments communs ============ */
 function para(c,x,y,w,h,s){c.beginPath();c.moveTo(x+s,y);c.lineTo(x+w+s,y);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.closePath()}
@@ -804,7 +807,7 @@ function frame(now){const dt=(now-last)/1000;last=now;if(playing){t+=dt;const T=
 function info(){const T=duration(snap());$('expInfo').textContent=`Durée : ${T.toFixed(1)} s · ${Math.ceil(T*(+S.fps))+2} images · ${S.fmt.replace('x',' × ')}`}
 
 function buildUI(){
-  sbInit();
+  sbInit();icoOpts();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
   $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
   $('num').value=S.num;$('name').value=S.name;$('icon').value=S.icon;$('note').value=S.note;$('noteR').value=S.note;$('noteTxt').textContent=fmt(+S.note,true);
@@ -1380,9 +1383,6 @@ const panel=(ctx,x,y,w,h)=>{rr(ctx,x,y,w,h,22);ctx.fillStyle='rgba(8,16,34,.78)'
 function trail(ctx,X,Yf,pos,V,sc,light){
   const dn=D.dense,n=dn.n;
   ctx.lineJoin='round';ctx.lineCap='round';
-  ctx.beginPath();for(let j=0;j<n;j++){const x=X(dn.x[j]),y=Yf(dn.y[j]);j?ctx.lineTo(x,y):ctx.moveTo(x,y)}
-  ctx.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(0,0,0,.35)';ctx.lineWidth=14*sc;ctx.stroke();
-  ctx.strokeStyle=light?'rgba(30,45,80,.6)':'rgba(190,205,235,.5)';ctx.lineWidth=7*sc;ctx.setLineDash([2,14*sc]);ctx.stroke();ctx.setLineDash([]);
   const jc=pos.j,lw=12*sc,buckets=new Map();
   const seq=[];for(let j=0;j<=jc;j++)seq.push([dn.x[j],dn.y[j],dn.v[j]]);seq.push([pos.x,pos.y,V.spd]);
   ctx.beginPath();seq.forEach((p,j)=>{const x=X(p[0]),y=Yf(p[1]);j?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=lw+7*sc;ctx.stroke();
@@ -1761,7 +1761,7 @@ function presImg(){const src=(S.pr&&S.pr.photo)||DEFCAR;
 function prNum(str){const s=String(str==null?'':str).replace(/[\s  ]/g,'').replace(',','.');const m=/^(\d+)(?:\.(\d+))?/.exec(s);return m?{v:parseFloat(m[1]+(m[2]?'.'+m[2]:'')),d:m[2]?m[2].length:0}:null}
 function prFmt(v,d){const[i,f]=v.toFixed(d).split('.');const g=i.replace(/\B(?=(\d{3})+(?!\d))/g,' ');return f?g+','+f:g}
 function prSpecs(P){const o=[],a=(k,label,s,unit)=>{const n=prNum(s);if(n)o.push({k,label,n,unit})};
-  a('len','Longueur',P.len,'m');a('wid','Largeur',P.wid,'m');a('kg','Poids',P.kg,'kg');a('rng','Autonomie WLTP',P.rng,'km');
+  a('len','Longueur',P.len,'m');a('wid','Largeur',P.wid,'m');a('seats','Places assises',P.seats,'');a('rng','Autonomie WLTP',P.rng,'km');
   if(P.plug)o.push({k:'plug',label:'Recharge',txt:P.plug==='ccs'?'CCS':'Type 2',kw:prNum(P.kw)});
   return o}
 const PR_T0=1.7,PR_STEP=1.8;
@@ -1791,10 +1791,10 @@ function prIcon(c,k,cx,cy,p,S){
   const e=eio(p);
   if(k==='len'){prCarSide(c,cx,cy-12,1.05,'#fff');prArrow(c,cx,cy+32,66*e,PR_Y)}
   else if(k==='wid'){prCarFront(c,cx,cy-12,1.35,'#fff');prArrow(c,cx,cy+32,52*e,PR_Y)}
-  else if(k==='kg'){const d=eoe(clamp(p*1.2))*1,y=cy-(1-Math.min(1.2,d))*70;c.save();c.globalAlpha*=clamp(p*4);c.translate(cx,y+4);
-    c.fillStyle='#fff';c.beginPath();c.moveTo(-22,-14);c.lineTo(22,-14);c.lineTo(38,32);c.lineTo(-38,32);c.closePath();c.fill();
-    c.strokeStyle='#fff';c.lineWidth=7;c.beginPath();c.arc(0,-22,13,Math.PI,0);c.stroke();
-    c.fillStyle=PR_I;c.font="700 24px 'RobBold'";c.textAlign='center';c.textBaseline='middle';c.fillText('kg',0,12);c.restore()}
+  else if(k==='seats'){const nn=Math.max(1,Math.min(9,Math.round((prNum(S.pr.seats)||{v:5}).v))),sp=Math.min(46,230/nn),sc=Math.min(1,sp/46*1.1);
+    for(let q=0;q<nn;q++){const a=clamp(p*(nn+1.5)-q),x=cx+(q-(nn-1)/2)*sp,y=cy-(1-eoc(a))*18;if(a<=0)continue;
+      c.save();c.globalAlpha*=clamp(a*2);c.translate(x,y);c.scale(sc,sc);c.fillStyle=a>=1?'#fff':'rgba(255,255,255,.85)';
+      prr(c,-9,-34,18,10,4);c.fill();prr(c,-15,-21,30,34,9);c.fill();prr(c,-18,16,36,13,5);c.fill();c.restore()}}
   else if(k==='rng'){c.save();c.translate(cx,cy);c.strokeStyle='#fff';c.lineWidth=5;prr(c,-48,-24,92,48,10);c.stroke();prr(c,46,-9,9,18,3);c.fillStyle='#fff';c.fill();
     const w=84*e;prr(c,-44,-20,Math.max(0,w),40,7);c.fillStyle=PR_G;c.fill();
     c.fillStyle=PR_I;c.beginPath();c.moveTo(4,-17);c.lineTo(-14,3);c.lineTo(-3,3);c.lineTo(-7,17);c.lineTo(13,-4);c.lineTo(2,-4);c.closePath();c.globalAlpha*=clamp(e*2-.5);c.fill();c.restore()}
@@ -1854,9 +1854,9 @@ function drawPres(c,Wl,Hl,t,S){
   });
 }
 /* ---- interface ---- */
-const PRMAP={prModel:'model',prVer:'ver',prLen:'len',prWid:'wid',prKg:'kg',prRng:'rng',prPlug:'plug',prKw:'kw'};
+const PRMAP={prModel:'model',prVer:'ver',prLen:'len',prWid:'wid',prSeats:'seats',prRng:'rng',prPlug:'plug',prKw:'kw'};
 function presInit(){
-  S.pr=Object.assign({model:'',ver:'',len:'4,07',wid:'1,83',kg:'1 520',rng:'430',plug:'ccs',kw:'100',photo:'',zoom:100,ox:0,oy:0,bg:true},S.pr||{});
+  S.pr=Object.assign({model:'',ver:'',len:'4,07',wid:'1,83',seats:'5',rng:'430',plug:'ccs',kw:'100',photo:'',zoom:100,ox:0,oy:0,bg:true},S.pr||{});
 }
 function presLabels(){$('prZv').textContent=S.pr.zoom+' %';$('prDur').textContent=presDur(S).toFixed(0)+' s'}
 function presFill(){const P=S.pr;for(const[id,k]of Object.entries(PRMAP))$(id).value=P[k]||'';$('prBg').checked=P.bg!==false;$('prZoom').value=P.zoom;$('prOx').value=P.ox;$('prOy').value=P.oy;presLabels()}
@@ -1876,6 +1876,40 @@ function presBind(){
 }
 
 presInit();presBind();
+/* ============ pictos personnels (SVG) ============ */
+const MI={};
+function myIcon(key){let m=MI[key];const u=S.ui&&S.ui[key];if(!u)return null;
+  if(!m||m.src!==u.d){m=MI[key]={src:u.d,ok:false,img:new Image(),tint:{}};m.img.onload=()=>{m.ok=true;if(typeof refresh==='function')refresh()};m.img.src=u.d}
+  return m}
+function myIconAt(c,key,x,y,size,col){const m=myIcon(key);if(!m||!m.ok)return;
+  let tc=m.tint[col];
+  if(!tc){tc=document.createElement('canvas');tc.width=tc.height=256;const g=tc.getContext('2d'),iw=m.img.naturalWidth||256,ih=m.img.naturalHeight||256,k=Math.min(256/iw,256/ih);
+    g.drawImage(m.img,(256-iw*k)/2,(256-ih*k)/2,iw*k,ih*k);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,256,256);m.tint[col]=tc}
+  c.drawImage(tc,x,y,size,size)}
+function icoOpts(){S.ui=S.ui||{};const sel=$('icon');if(!sel)return;
+  sel.querySelectorAll('option[data-u]').forEach(o=>o.remove());
+  const none=sel.querySelector('option[value="none"]');
+  for(const[k,u]of Object.entries(S.ui)){const o=document.createElement('option');o.value=k;o.dataset.u=1;o.textContent='Mon picto : '+u.n;sel.insertBefore(o,none);myIcon(k)}
+  if($('icoDel'))$('icoDel').style.display=S.ui[S.icon]?'':'none'}
+function icoClean(txt){const d=new DOMParser().parseFromString(txt,'image/svg+xml'),r=d.documentElement;
+  if(!r||r.nodeName.toLowerCase()!=='svg'||d.querySelector('parsererror'))return null;
+  r.querySelectorAll('script,foreignObject').forEach(n=>n.remove());
+  r.querySelectorAll('*').forEach(n=>{[...n.attributes].forEach(a=>{if(/^on/i.test(a.name))n.removeAttribute(a.name)})});
+  let w=0,h=0;const vb=(r.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);
+  if(vb.length===4&&vb[2]>0&&vb[3]>0){w=vb[2];h=vb[3]}else{w=parseFloat(r.getAttribute('width'))||100;h=parseFloat(r.getAttribute('height'))||100;r.setAttribute('viewBox','0 0 '+w+' '+h)}
+  const k=256/Math.max(w,h);r.setAttribute('width',Math.round(w*k));r.setAttribute('height',Math.round(h*k));
+  if(!r.getAttribute('xmlns'))r.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(r))}
+function icoBind(){
+  $('icoUp').onclick=()=>$('icoFile').click();
+  $('icoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
+    r.onload=()=>{const d=icoClean(String(r.result));if(!d){$('icoMsg').textContent='⚠ Ce fichier n’est pas un SVG lisible.';return}
+      S.ui=S.ui||{};const k='u'+Date.now().toString(36);S.ui[k]={n:f.name.replace(/\.svg$/i,'').slice(0,24),d};S.icon=k;
+      $('icoMsg').textContent='✔ Picto ajouté. Il prend la couleur du thème.';save();icoOpts();$('icon').value=k;if($('icoDel'))$('icoDel').style.display='';refresh()};
+    r.readAsText(f)};
+  $('icoDel').onclick=()=>{const k=S.icon;if(!(S.ui&&S.ui[k]))return;delete S.ui[k];delete MI[k];S.icon='auto';S.items.forEach(x=>{if(x[2]===k)x[2]='auto'});$('icoMsg').textContent='Picto retiré.';save();icoOpts();$('icon').value='auto';refresh()}}
+
+icoBind();
 /* ============ démarrage ============ */
 Promise.all([document.fonts.load("90px MontBlack"),document.fonts.load("40px MontXBI"),document.fonts.load("40px MontBI"),document.fonts.load("40px RobBold"),document.fonts.load("40px RobReg")]).then(()=>{buildUI();refresh();requestAnimationFrame(frame)});
 window.__t={set:(x)=>{playing=false;t=x;refresh()},setS:(o)=>{Object.assign(S,o);buildUI();refresh()},draw:(W,H,x)=>{const c=document.createElement('canvas');c.width=W;c.height=H;draw(c,W,H,x,snap());return c}};
