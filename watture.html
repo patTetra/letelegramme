@@ -137,7 +137,7 @@ body.story.sbprev .sbedit{display:none}
 <div id="app">
 <div id="panel">
   <h1>En Watture<small>Storyboard · notes · incrustations vidéo</small></h1>
-  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
+  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
 
   <div id="pBandeau">
     <h2>Épreuve</h2>
@@ -185,6 +185,7 @@ body.story.sbprev .sbedit{display:none}
     <button class="btn2" id="sbNew">Nouvelle voiture (efface notes et fiche)</button>
   </div>
 
+  <div id="pTraj" style="display:none"></div>
   <div id="pStyle">
   <h2>Style</h2>
   <div class="row" id="themes"></div>
@@ -286,6 +287,7 @@ body.story.sbprev .sbedit{display:none}
     <select id="pbg" style="width:140px"><option value="">Damier</option><option value="bg1">Fond ciel / route</option><option value="bg2">Fond clair</option></select>
   </div>
   <div id="storyMain"></div>
+  <div id="trajMain"></div>
 </div>
 </div>
 
@@ -777,14 +779,14 @@ let t=0,playing=true,last=performance.now();
 const cv=$('cv');
 function size(){let[w,h]=S.fmt.split('x').map(Number);if((S.mode==='generique'||S.mode==='fin')&&h>w){w=1920;h=1080}return[w,h]}
 function setPreview(){const[w,h]=size();$('stage').classList.toggle('portrait',h>w);cv.width=h>w?540:960;cv.height=h>w?960:540}
-function refresh(){if(S.mode==='story')return;draw(cv,cv.width,cv.height,t,snap());const T=duration(snap());$('tl').textContent=t.toFixed(1)+' / '+T.toFixed(1)+' s';$('scrub').value=Math.round(t/T*1000)}
+function refresh(){if(S.mode==='story'||S.mode==='traj')return;draw(cv,cv.width,cv.height,t,snap());const T=duration(snap());$('tl').textContent=t.toFixed(1)+' / '+T.toFixed(1)+' s';$('scrub').value=Math.round(t/T*1000)}
 function frame(now){const dt=(now-last)/1000;last=now;if(playing){t+=dt;const T=duration(snap());if(t>T+.8)t=0;refresh()}requestAnimationFrame(frame)}
 function info(){const T=duration(snap());$('expInfo').textContent=`Durée : ${T.toFixed(1)} s · ${Math.ceil(T*(+S.fps))+2} images · ${S.fmt.replace('x',' × ')}`}
 
 function buildUI(){
   sbInit();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
-  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pExport').style.display=S.mode==='story'?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
+  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
   $('num').value=S.num;$('name').value=S.name;$('icon').value=S.icon;$('note').value=S.note;$('noteR').value=S.note;$('noteTxt').textContent=fmt(+S.note,true);
   document.querySelectorAll('#pos button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.pos));
   $('ftitle').value=S.title;$('autoFinal').checked=S.autoFinal;$('finalNote').value=S.autoFinal?avg():S.finalNote;$('finalNote').disabled=S.autoFinal;
@@ -798,6 +800,7 @@ function buildUI(){
   $('fBlocks').innerHTML=S.fBlocks.map((b,i)=>`<div class="fb"><input type="text" data-fi="${i}" data-fk="0" placeholder="Titre (ex. Montage)" value="${String(b[0]).replace(/"/g,'&quot;')}"><input type="text" data-fi="${i}" data-fk="1" placeholder="Texte en gras" value="${String(b[1]).replace(/"/g,'&quot;')}"><button data-fdel="${i}">✕</button></div>`).join('');
   labels();info();setPreview();
   if(S.mode==='story'){sbPanel();sbRender()}else sbView();
+  TJ.show(S.mode==='traj');
 }
 function labels(){const g=S.mode==='generique',y=g&&S.gOut==='yellow';$('expMov').textContent=y?'⬇ Exporter la vidéo MP4 (avec musique)':g?'⬇ Exporter en MOV ProRes 4444 (transparent, avec musique)':'⬇ Exporter en MOV ProRes 4444 (transparent)';$('exp').textContent=y?'Séquence PNG (ZIP)':'Séquence PNG transparente (ZIP)'}
 function tgTxt(){$('tgSt').textContent=Math.round(S.tgS/1.2)+' %';$('tgXt').textContent=Math.round(S.tgX)+' %';$('tgYt').textContent=Math.round(S.tgY)+' %'}
@@ -1224,6 +1227,414 @@ $('sbFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 $('sbNew').onclick=()=>{if(!confirm('Repartir sur une nouvelle voiture ? Les notes et la fiche (voiture, prix, lieu, date) sont effacées. Les plans, textes et gags du modèle sont conservés. Pense à exporter la fiche avant.'))return;
   S.title='';S.items.forEach(x=>{x[1]=null});S.autoFinal=true;S.sb.meta=sbDefault().meta;save();buildUI()};
 
+/* ============ trajet animé (CSV du journal de la voiture) ============ */
+const TJ=(()=>{
+const Y='#FFD21F',G='#2EE59D';
+const FB="RobBold,Roboto,Arial,sans-serif",FT="MontBlack,RobBold,Arial,sans-serif",FR="RobReg,Roboto,Arial,sans-serif";
+const HOLD=2;                       /* secondes de pause sur l'arrivée */
+const RAMP=[[0,[74,163,255]],[25,[46,229,157]],[50,[255,210,31]],[80,[255,90,77]]];
+let st=null,save=()=>{},D=null,a=0,playing=false,raf=0,lastTs=0,pend=0,busyExp=false;
+const E=id=>document.getElementById(id);
+const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
+const lerp=(p,q,f)=>p+(q-p)*f;
+const f1=v=>v.toFixed(1).replace('.',',');
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- lecture du CSV ---------- */
+function parseCSV(txt){
+  const first=txt.slice(0,txt.indexOf('\n')>0?txt.indexOf('\n'):txt.length);
+  const d=(first.split(';').length>first.split(',').length)?';':',';
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);f='';if(row.length>1||row[0]!=='')rows.push(row);row=[]}
+    else f+=c}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+const mx=lon=>(lon+180)/360;
+const my=lat=>{const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2};
+function build(txt){
+  const rows=parseCSV(txt.replace(/^﻿/,''));
+  if(rows.length<3)throw new Error('fichier vide ou trop court');
+  const h=rows[0].map(s=>s.trim().toLowerCase());
+  const ix=(...ns)=>{for(const n of ns){const i=h.findIndex(x=>x.startsWith(n));if(i>=0)return i}return -1};
+  const c={ts:ix('timestamp','horodatage','date'),lat:ix('latitude'),lon:ix('longitude'),ele:ix('elevation','altitude'),spd:ix('speed','vitesse'),bat:ix('battery level','niveau'),rng:ix('battery range','ideal battery range'),odo:ix('odometer','odom'),tmp:ix('outside temp'),kwh:ix('energy remaining'),gear:ix('shift')};
+  if(c.ts<0||c.lat<0||c.lon<0)throw new Error('colonnes horodatage, latitude et longitude introuvables');
+  const num=(r,i)=>{if(i<0||r[i]==null||r[i]==='')return null;const v=parseFloat(r[i]);return isFinite(v)?v:null};
+  const P=[];let t0=null;
+  const carry={ele:0,bat:null,rng:null,odo:null,tmp:null,kwh:null};
+  for(let k=1;k<rows.length;k++){
+    const r=rows[k],ms=Date.parse(String(r[c.ts]).trim().replace(' ','T'));
+    const lat=num(r,c.lat),lon=num(r,c.lon);
+    if(!isFinite(ms)||lat==null||lon==null||(lat===0&&lon===0))continue;
+    if(t0===null)t0=ms;
+    const o={t:(ms-t0)/1000,clock:String(r[c.ts]).trim().slice(11,19),lat,lon,wx:mx(lon),wy:my(lat),spd:num(r,c.spd)||0,gear:c.gear>=0?(r[c.gear]||''):''};
+    for(const [key,i] of [['ele',c.ele],['bat',c.bat],['rng',c.rng],['odo',c.odo],['tmp',c.tmp],['kwh',c.kwh]]){const v=num(r,i);if(v!=null)carry[key]=v;o[key]=carry[key]}
+    if(P.length&&o.t<=P[P.length-1].t)continue;
+    P.push(o);
+  }
+  if(P.length<3)throw new Error('moins de 3 points GPS exploitables');
+  const first=P.find(p=>p.bat!=null)||P[0];
+  for(const p of P){for(const key of ['ele','bat','rng','odo','tmp','kwh'])if(p[key]==null)p[key]=first[key]}
+  /* altitude lissée pour l'affichage */
+  P.forEach((p,i)=>{let s=0,n=0;for(let j=Math.max(0,i-1);j<=Math.min(P.length-1,i+1);j++){if(P[j].ele!=null){s+=P[j].ele;n++}}p.el=n?s/n:null});
+  /* spline de Catmull-Rom → points denses */
+  const N=P.length>400?3:16,dense={x:[],y:[],t:[],v:[]};
+  const cr=(a0,a1,a2,a3,u)=>.5*((2*a1)+(-a0+a2)*u+(2*a0-5*a1+4*a2-a3)*u*u+(-a0+3*a1-3*a2+a3)*u*u*u);
+  for(let i=0;i<P.length-1;i++){
+    const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+    for(let s=0;s<N;s++){const u=s/N;
+      dense.x.push(cr(p0.wx,p1.wx,p2.wx,p3.wx,u));dense.y.push(cr(p0.wy,p1.wy,p2.wy,p3.wy,u));
+      dense.t.push(lerp(p1.t,p2.t,u));dense.v.push(lerp(p1.spd,p2.spd,u))}
+  }
+  const L=P[P.length-1];dense.x.push(L.wx);dense.y.push(L.wy);dense.t.push(L.t);dense.v.push(L.spd);
+  const n=dense.x.length;dense.n=n;
+  /* cap lissé, conservé à l'arrêt */
+  dense.h=new Float64Array(n);let hp=0;
+  for(let j=0;j<n;j++){
+    const j0=Math.max(0,j-6),j1=Math.min(n-1,j+6),dx=dense.x[j1]-dense.x[j0],dy=dense.y[j1]-dense.y[j0];
+    if(Math.hypot(dx,dy)>3e-8)hp=Math.atan2(dy,dx);dense.h[j]=hp}
+  /* première valeur de cap pour les points avant le premier mouvement */
+  {let k=0;while(k<n&&Math.hypot(dense.x[Math.min(n-1,k+12)]-dense.x[k],dense.y[Math.min(n-1,k+12)]-dense.y[k])<3e-8)k++;if(k<n){const g=dense.h[Math.min(n-1,k+6)];for(let j=0;j<k;j++)dense.h[j]=g}}
+  let x0=1,x1=0,y0=1,y1=0;for(let j=0;j<n;j++){x0=Math.min(x0,dense.x[j]);x1=Math.max(x1,dense.x[j]);y0=Math.min(y0,dense.y[j]);y1=Math.max(y1,dense.y[j])}
+  const maxSpd=Math.max(...P.map(p=>p.spd));
+  const els=P.map(p=>p.el).filter(v=>v!=null);
+  const D={P,dense,x0,x1,y0,y1,dur:P[P.length-1].t,maxSpd,gmax:Math.max(60,Math.ceil(maxSpd/10)*10),emin:Math.min(...els),emax:Math.max(...els),
+    dist:P[P.length-1].odo-P[0].odo,date:String(rows[1][c.ts]).trim().slice(0,10),auto:[]};
+  /* repères automatiques : manœuvres (changements D/R) et arrêts */
+  const ch=[];for(let i=1;i<P.length;i++){const g0=P[i-1].gear,g1=P[i].gear;if((g0==='D'&&g1==='R')||(g0==='R'&&g1==='D'))ch.push(P[i].t)}
+  const cl=[];for(const t of ch){const l=cl[cl.length-1];if(l&&t-l.t1<=20){l.t1=t;l.n++}else cl.push({t0:t,t1:t,n:1})}
+  for(const k of cl){if(k.n>=3&&k.t0>3)D.auto.push({t:k.t0,t1:k.t1,txt:`Manœuvres · ${k.n} changements de marche`,short:'Manœuvres',auto:true})}
+  let i=0;while(i<P.length){
+    if(P[i].spd===0&&P[i].t>3){let j=i;while(j+1<P.length&&P[j+1].spd===0)j++;
+      const dur=P[j].t-P[i].t;if(dur>=15&&!D.auto.some(m=>m.t<=P[j].t&&m.t1>=P[i].t-5&&m.txt[0]==='M')&&j<P.length-1)D.auto.push({t:P[i].t,t1:P[j].t,txt:`Arrêt · ${Math.round(dur)} s`,short:'Arrêt',auto:true});
+      i=j+1}else i++}
+  D.auto.sort((p,q)=>p.t-q.t);
+  return D;
+}
+
+/* ---------- accès aux données à l'instant T ---------- */
+function seg(T){const P=D.P;let lo=0,hi=P.length-1;if(T<=P[0].t)return[0,0,0];if(T>=P[hi].t)return[hi,hi,0];
+  while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].t<=T)lo=m;else hi=m}return[lo,hi,(T-P[lo].t)/(P[hi].t-P[lo].t)]}
+function at(T){const d=D.dense;let lo=0,hi=d.n-1;if(T<=d.t[0])return{j:0,x:d.x[0],y:d.y[0],h:d.h[0]};if(T>=d.t[hi])return{j:hi,x:d.x[hi],y:d.y[hi],h:d.h[hi]};
+  while(hi-lo>1){const m=(lo+hi)>>1;if(d.t[m]<=T)lo=m;else hi=m}
+  const f=(T-d.t[lo])/(d.t[hi]-d.t[lo]);return{j:lo,x:lerp(d.x[lo],d.x[hi],f),y:lerp(d.y[lo],d.y[hi],f),h:d.h[lo]}}
+function vals(T){const[i,j,f]=seg(T),P=D.P,A=P[i],B=P[j];
+  return{spd:lerp(A.spd,B.spd,f),el:A.el==null?null:lerp(A.el,B.el,f),bat:A.bat,rng:A.rng,odo:lerp(A.odo,B.odo,f),kwh:lerp(A.kwh,B.kwh,f),tmp:A.tmp,clock:A.clock}}
+const marks=()=>{const m=(st.auto?D.auto:[]).concat((st.marks||[]).map(k=>({t:+k.t||0,txt:k.txt||'',short:k.txt||'',auto:false})).filter(k=>k.txt));return m.sort((p,q)=>p.t-q.t)};
+const total=()=>st.dur+HOLD;
+const tripT=aa=>clamp(aa/st.dur)*D.dur;
+const factor=()=>D.dur/st.dur;
+
+/* ---------- fond de carte ---------- */
+const tiles=new Map();
+function getTile(z,x,y){const k=z+'/'+x+'/'+y;let e=tiles.get(k);
+  if(!e){if(tiles.size>500)for(const kk of [...tiles.keys()].slice(0,150))tiles.delete(kk);
+    const im=new Image();im.crossOrigin='anonymous';e={im,ok:false};pend++;
+    im.onload=()=>{e.ok=true;pend--;if(!playing&&!busyExp)redraw()};im.onerror=()=>{e.err=true;pend--};
+    im.src=`https://basemaps.cartocdn.com/dark_all/${z}/${x}/${y}@2x.png`;tiles.set(k,e)}
+  return e}
+function drawTiles(ctx,cx,cy,S,vx,vy,W,H,bx0=0,by0=0){
+  const z=clamp(Math.round(Math.log2(S/256)),0,19),n=Math.pow(2,z),ts=S/n;
+  const xa=Math.floor((cx+(bx0-vx)/S)*n),xb=Math.floor((cx+(W-vx)/S)*n),ya=Math.floor((cy+(by0-vy)/S)*n),yb=Math.floor((cy+(H-vy)/S)*n);
+  let drawn=0;
+  for(let X=xa;X<=xb;X++)for(let Yy=ya;Yy<=yb;Yy++){if(Yy<0||Yy>=n)continue;const xx=((X%n)+n)%n,e=getTile(z,xx,Yy);
+    if(e.ok){ctx.drawImage(e.im,(X/n-cx)*S+vx-.5,(Yy/n-cy)*S+vy-.5,ts+1,ts+1);drawn++}}
+  return drawn}
+
+/* ---------- dessin ---------- */
+const rr=(ctx,x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
+const tx=(ctx,s,x,y,font,col,al='left',base='alphabetic')=>{ctx.font=font;ctx.fillStyle=col;ctx.textAlign=al;ctx.textBaseline=base;ctx.fillText(s,x,y)};
+function rampCol(v){let i=0;while(i<RAMP.length-2&&v>RAMP[i+1][0])i++;const[a0,c0]=RAMP[i],[a1,c1]=RAMP[i+1],f=clamp((v-a0)/(a1-a0));return c0.map((q,k)=>Math.round(lerp(q,c1[k],f)))}
+const rampStr=v=>{const c=rampCol(v);return`rgb(${c[0]},${c[1]},${c[2]})`};
+const panel=(ctx,x,y,w,h)=>{rr(ctx,x,y,w,h,22);ctx.fillStyle='rgba(8,16,34,.78)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=2;ctx.stroke()};
+
+
+
+function trail(ctx,X,Yf,pos,V,sc){
+  const dn=D.dense,n=dn.n;
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();for(let j=0;j<n;j++){const x=X(dn.x[j]),y=Yf(dn.y[j]);j?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=14*sc;ctx.stroke();
+  ctx.strokeStyle='rgba(190,205,235,.5)';ctx.lineWidth=7*sc;ctx.setLineDash([2,14*sc]);ctx.stroke();ctx.setLineDash([]);
+  const jc=pos.j,lw=12*sc,buckets=new Map();
+  const seq=[];for(let j=0;j<=jc;j++)seq.push([dn.x[j],dn.y[j],dn.v[j]]);seq.push([pos.x,pos.y,V.spd]);
+  ctx.beginPath();seq.forEach((p,j)=>{const x=X(p[0]),y=Yf(p[1]);j?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=lw+7*sc;ctx.stroke();
+  for(let j=1;j<seq.length;j++){const b=Math.round(clamp((seq[j][2]+seq[j-1][2])/2/80)*20);let q=buckets.get(b);if(!q){q=new Path2D();buckets.set(b,q)}
+    q.moveTo(X(seq[j-1][0]),Yf(seq[j-1][1]));q.lineTo(X(seq[j][0]),Yf(seq[j][1]))}
+  for(const[b,q]of buckets){ctx.strokeStyle=rampStr(b/20*80);ctx.lineWidth=lw;ctx.stroke(q)}
+}
+function carMark(ctx,x,y,h,still,sc){
+  const pulse=(Date.now()%1600)/1600;
+  if(!still){ctx.beginPath();ctx.arc(x,y,(26+pulse*34)*sc,0,7);ctx.strokeStyle=`rgba(255,210,31,${.5*(1-pulse)})`;ctx.lineWidth=4*sc;ctx.stroke()}
+  ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.rotate(h);
+  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(0,0,25,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-11,-14);ctx.lineTo(-11,14);ctx.closePath();ctx.fillStyle='#0b1f3a';ctx.fill();ctx.restore()}
+/* incrustation compacte (coin de la vidéo) */
+function renderWidget(ctx,W,H,aa,opt){
+  const k=W/1920;ctx.setTransform(k,0,0,k,0,0);ctx.clearRect(0,0,1920,1080);
+  if(opt.backdrop){const g=ctx.createLinearGradient(0,0,1920,1080);g.addColorStop(0,'#3a4a66');g.addColorStop(1,'#1d2740');ctx.fillStyle=g;ctx.fillRect(0,0,1920,1080);
+    tx(ctx,'Aperçu : ta vidéo sera derrière l’incrustation',960,540,`700 38px ${FB}`,'rgba(255,255,255,.28)','center')}
+  const sz={S:360,M:460,L:580}[st.size]||460,m=50,cr=st.corner||'br';
+  const x0=cr.includes('l')?m:1920-m-sz,y0=cr.includes('t')?m:1080-m-sz;
+  const T=tripT(aa),pos=at(T),V=vals(T);
+  const pad=sz*.11,bw=Math.max(D.x1-D.x0,1e-7),bh=Math.max(D.y1-D.y0,1e-7);
+  let cam={S:Math.min(256*Math.pow(2,18.5),Math.min((sz-2*pad)/bw,(sz-2*pad)/bh)),cx:(D.x0+D.x1)/2,cy:(D.y0+D.y1)/2};
+  const follow=st.cam==='suivi';if(follow)cam={S:256*Math.pow(2,+st.zoom||17),cx:pos.x,cy:pos.y};
+  const vx=x0+sz/2,vy=y0+sz/2,X=wx=>(wx-cam.cx)*cam.S+vx,Yf=wy=>(wy-cam.cy)*cam.S+vy;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=30;rr(ctx,x0,y0,sz,sz,30);ctx.fillStyle='#0c1426';ctx.fill();ctx.restore();
+  ctx.save();rr(ctx,x0,y0,sz,sz,30);ctx.clip();
+  ctx.fillStyle='#0c1426';ctx.fillRect(x0,y0,sz,sz);
+  let td=0;if(st.bg==='carte')td=drawTiles(ctx,cam.cx,cam.cy,cam.S,vx,vy,x0+sz,y0+sz,x0,y0);
+  if(td){ctx.fillStyle='rgba(8,16,34,.2)';ctx.fillRect(x0,y0,sz,sz)}
+  else{ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=2;const g=90,ox=((vx-cam.cx*cam.S)%g+g)%g,oy=((vy-cam.cy*cam.S)%g+g)%g;ctx.beginPath();for(let x=x0+ox%g;x<x0+sz;x+=g){ctx.moveTo(x,y0);ctx.lineTo(x,y0+sz)}for(let y=y0+oy%g;y<y0+sz;y+=g){ctx.moveTo(x0,y);ctx.lineTo(x0+sz,y)}ctx.stroke()}
+  const sc=sz/580*(follow?1:.85);
+  trail(ctx,X,Yf,pos,V,sc);
+  const dot=(wx,wy,col)=>{const x=X(wx),y=Yf(wy);ctx.beginPath();ctx.arc(x,y,11*sc+3,0,7);ctx.fillStyle='#0b1f3a';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=col;ctx.stroke()};
+  dot(D.P[0].wx,D.P[0].wy,'#fff');
+  for(const mk of marks())if(T>=mk.t){const q=at(mk.t);dot(q.x,q.y,Y)}
+  if(aa>=st.dur){const L=D.P[D.P.length-1];dot(L.wx,L.wy,G)}
+  carMark(ctx,X(pos.x),Yf(pos.y),pos.h,opt.still,sc*.9+.1);
+  if(st.spd!==false){const w=sz*.36,h=sz*.15,bx=x0+14,by=y0+sz-h-14;rr(ctx,bx,by,w,h,h/2);ctx.fillStyle='rgba(8,16,34,.88)';ctx.fill();
+    tx(ctx,String(Math.round(V.spd)),bx+w*.5-sz*.04,by+h*.7,`900 ${Math.round(h*.62)}px ${FT}`,'#fff','right');tx(ctx,'km/h',bx+w*.5-sz*.025,by+h*.7,`700 ${Math.round(h*.3)}px ${FB}`,'#9fb0d8','left')}
+  if(st.tim!==false){const w=sz*.3,h=sz*.15,bx=x0+sz-w-14,by=y0+sz-h-14;rr(ctx,bx,by,w,h,h/2);ctx.fillStyle='rgba(8,16,34,.88)';ctx.fill();
+    tx(ctx,mmss(T),bx+w/2,by+h*.7,`900 ${Math.round(h*.58)}px ${FT}`,'#fff','center')}
+  if(td)tx(ctx,'© OpenStreetMap · © CARTO',x0+sz-10,y0+20,`400 12px ${FR}`,'rgba(255,255,255,.55)','right');
+  ctx.restore();
+  rr(ctx,x0,y0,sz,sz,30);ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=3;ctx.stroke();
+  ctx.setTransform(1,0,0,1,0,0);
+}
+
+function render(ctx,W,H,aa,opt={}){
+  if(st.mode!=='complet')return renderWidget(ctx,W,H,aa,opt);
+  const k=W/1920;ctx.setTransform(k,0,0,k,0,0);ctx.clearRect(0,0,1920,1080);
+  const VW=1920,VH=1080,BAND=250;
+  const T=tripT(aa),pos=at(T),V=vals(T),dn=D.dense;
+  /* caméra */
+  const full=()=>{const bw=Math.max(D.x1-D.x0,1e-7),bh=Math.max(D.y1-D.y0,1e-7),aw=VW-2*190,ah=VH-BAND-190;const S=Math.min(aw/bw,ah/bh);return{S:Math.min(S,256*Math.pow(2,18.5)),cx:(D.x0+D.x1)/2,cy:(D.y0+D.y1)/2}};
+  let cam=full();const follow=st.cam==='suivi';
+  if(follow){cam={S:256*Math.pow(2,+st.zoom||17),cx:pos.x,cy:pos.y}}
+  const vx=VW/2,vy=(130+(VH-BAND-40))/2+(follow?20:0);
+  const X=wx=>(wx-cam.cx)*cam.S+vx,Yf=wy=>(wy-cam.cy)*cam.S+vy;
+  /* fond */
+  let tilesDrawn=0;
+  if(st.bg!=='transp'){
+    ctx.fillStyle='#0c1426';ctx.fillRect(0,0,VW,VH);
+    if(st.bg==='carte')tilesDrawn=drawTiles(ctx,cam.cx,cam.cy,cam.S,vx,vy,VW,VH);
+    if(!tilesDrawn){ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=2;const g=160,ox=((vx-cam.cx*cam.S)%g+g)%g,oy=((vy-cam.cy*cam.S)%g+g)%g;ctx.beginPath();for(let x=ox;x<VW;x+=g){ctx.moveTo(x,0);ctx.lineTo(x,VH)}for(let y=oy;y<VH;y+=g){ctx.moveTo(0,y);ctx.lineTo(VW,y)}ctx.stroke()}
+    else{ctx.fillStyle='rgba(8,16,34,.18)';ctx.fillRect(0,0,VW,VH)}
+  }
+  ctx.lineJoin='round';ctx.lineCap='round';
+  trail(ctx,X,Yf,pos,V,follow?1:.75);
+  /* départ / repères / arrivée */
+  const pin=(wx,wy,col,label,lab2)=>{const x=X(wx),y=Yf(wy);ctx.beginPath();ctx.arc(x,y,17,0,7);ctx.fillStyle='#0b1f3a';ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=col;ctx.stroke();ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fillStyle=col;ctx.fill();
+    if(label){ctx.font=`700 26px ${FB}`;const w=ctx.measureText(label).width+30;let lx=x+28,ly=y-22;if(lx+w>VW-30)lx=x-28-w;rr(ctx,lx,ly-26,w,44,12);ctx.fillStyle='rgba(8,16,34,.88)';ctx.fill();tx(ctx,label,lx+15,ly+5,`700 26px ${FB}`,'#fff')}};
+  pin(D.P[0].wx,D.P[0].wy,'#ffffff','Départ');
+  for(const m of marks()){if(T>=m.t){const p=at(m.t);pin(p.x,p.y,Y,m.short)}}
+  if(T>=D.dur-.01&&aa>=st.dur){const L=D.P[D.P.length-1];pin(L.wx,L.wy,G,'Arrivée')}
+  carMark(ctx,X(pos.x),Yf(pos.y),pos.h,opt.still,1);
+  if(tilesDrawn){tx(ctx,'© OpenStreetMap · © CARTO',VW-30,VH-BAND-14,`400 15px ${FR}`,'rgba(255,255,255,.55)','right')}
+  /* ===== bandeau bas ===== */
+  const g=ctx.createLinearGradient(0,VH-BAND-80,0,VH);g.addColorStop(0,'rgba(8,16,34,0)');g.addColorStop(.45,'rgba(8,16,34,.78)');g.addColorStop(1,'rgba(8,16,34,.94)');
+  ctx.fillStyle=g;ctx.fillRect(0,VH-BAND-80,VW,BAND+80);
+  const by=VH-BAND+14,bh=BAND-44;
+  /* vitesse */
+  panel(ctx,50,by,390,bh);
+  {const cx=170,cy=by+bh/2+4,r=78,a0=.75*Math.PI,a1=2.25*Math.PI,fr=clamp(V.spd/D.gmax);
+    ctx.lineCap='round';ctx.lineWidth=16;ctx.beginPath();ctx.arc(cx,cy,r,a0,a1);ctx.strokeStyle='rgba(255,255,255,.14)';ctx.stroke();
+    if(fr>0.004){ctx.beginPath();ctx.arc(cx,cy,r,a0,a0+(a1-a0)*fr);ctx.strokeStyle=rampStr(V.spd);ctx.stroke()}
+    tx(ctx,String(Math.round(V.spd)),cx,cy+18,`900 74px ${FT}`,'#fff','center');
+    tx(ctx,'km/h',cx,cy+58,`700 24px ${FB}`,'#9fb0d8','center');
+    tx(ctx,'Vitesse',300,by+60,`700 22px ${FB}`,'#9fb0d8');
+    tx(ctx,'max',300,by+118,`400 20px ${FR}`,'#9fb0d8');
+    tx(ctx,String(Math.round(D.maxSpd)),300,by+150,`700 40px ${FB}`,Y);ctx.lineCap='round'}
+  /* altitude */
+  panel(ctx,470,by,800,bh);
+  {const px=500,pw=740,py=by+66,ph=bh-96,e0=D.emin-3,e1=D.emax+3,span=Math.max(e1-e0,8);
+    tx(ctx,'Altitude',500,by+44,`700 22px ${FB}`,'#9fb0d8');
+    if(V.el!=null)tx(ctx,Math.round(V.el)+' m',1240,by+46,`700 40px ${FB}`,'#fff','right');
+    const xs=p=>px+p.t/D.dur*pw,ys=v=>py+ph-(v-e0)/span*ph;
+    const pts=D.P.filter(p=>p.el!=null);
+    ctx.beginPath();pts.forEach((p,i)=>{const x=xs(p),y=ys(p.el);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+    ctx.strokeStyle='rgba(159,176,216,.5)';ctx.lineWidth=3;ctx.stroke();
+    ctx.save();ctx.beginPath();ctx.rect(px-4,py-20,(T/D.dur)*pw+4,ph+40);ctx.clip();
+    ctx.beginPath();pts.forEach((p,i)=>{const x=xs(p),y=ys(p.el);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+    ctx.strokeStyle=Y;ctx.lineWidth=5;ctx.stroke();
+    ctx.lineTo(xs(pts[pts.length-1]),py+ph);ctx.lineTo(xs(pts[0]),py+ph);ctx.closePath();
+    const fg=ctx.createLinearGradient(0,py,0,py+ph);fg.addColorStop(0,'rgba(255,210,31,.35)');fg.addColorStop(1,'rgba(255,210,31,0)');ctx.fillStyle=fg;ctx.fill();ctx.restore();
+    if(V.el!=null){const cx=px+T/D.dur*pw,cy=ys(V.el);ctx.beginPath();ctx.arc(cx,cy,10,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=Y;ctx.stroke()}
+    tx(ctx,Math.round(D.emax)+' m',px,py-2,`400 17px ${FR}`,'#7f90b8');tx(ctx,Math.round(D.emin)+' m',px,py+ph+19,`400 17px ${FR}`,'#7f90b8');}
+  /* statistiques */
+  panel(ctx,1300,by,570,bh);
+  {const b0=D.P[0],used=b0.kwh-V.kwh,dist=Math.max(0,V.odo-b0.odo);
+    tx(ctx,'Batterie',1334,by+44,`700 22px ${FB}`,'#9fb0d8');
+    tx(ctx,Math.round(V.bat)+' %',1334,by+118,`900 66px ${FT}`,'#fff');
+    rr(ctx,1334,by+140,210,18,9);ctx.fillStyle='rgba(255,255,255,.14)';ctx.fill();
+    rr(ctx,1334,by+140,Math.max(18,210*V.bat/100),18,9);ctx.fillStyle=V.bat<20?'#ff5a4d':G;ctx.fill();
+    tx(ctx,`${f1(Math.max(0,V.rng))} km d’autonomie`.replace('.',','),1334,by+190,`400 20px ${FR}`,'#9fb0d8');
+    const rowy=[by+44,by+94,by+144],lab=['Distance','Durée','Conso (kWh/100 km)'];
+    const val=[f1(dist)+' km',mmss(T),dist>.3?f1(used/dist*100):'–'];
+    lab.forEach((l,i)=>{tx(ctx,l,1560,rowy[i],`400 20px ${FR}`,'#9fb0d8');tx(ctx,val[i],1840,rowy[i]+2,`700 32px ${FB}`,i===2?Y:'#fff','right')});
+    tx(ctx,`${f1(V.tmp)} °C dehors`,1840,by+190,`400 20px ${FR}`,'#9fb0d8','right')}
+  /* titre */
+  {const t1=st.title||'',t2=st.sub||'';
+    if(t1||t2){ctx.font=`900 52px ${FT}`;const w1=ctx.measureText(t1).width;ctx.font=`700 26px ${FB}`;const w2=ctx.measureText(t2).width,w=Math.max(w1,w2)+56,h=(t1?74:0)+(t2?44:0)+22;
+      panel(ctx,50,44,w,h);let y=44+14;if(t1){tx(ctx,t1,78,y+52,`900 52px ${FT}`,'#fff');y+=66}if(t2)tx(ctx,t2,78,y+30,`700 26px ${FB}`,Y)}}
+  /* heure + légende */
+  {panel(ctx,1560,44,310,150);
+    tx(ctx,V.clock||'',1590,102,`700 48px ${FB}`,'#fff');
+    const lg=ctx.createLinearGradient(1590,0,1840,0);RAMP.forEach(([v,c])=>lg.addColorStop(v/80,`rgb(${c})`));
+    rr(ctx,1590,126,250,12,6);ctx.fillStyle=lg;ctx.fill();
+    tx(ctx,'0',1590,170,`400 17px ${FR}`,'#9fb0d8');tx(ctx,'vitesse',1715,170,`400 17px ${FR}`,'#9fb0d8','center');tx(ctx,'80 km/h',1840,170,`400 17px ${FR}`,'#9fb0d8','right')}
+  /* bannière de repère */
+  for(const m of marks()){const am=m.t/factor(),d=aa-am;if(d>=0&&d<3.2){
+    const inn=clamp(d/.35),out=clamp((3.2-d)/.4),al=Math.min(inn,out),yy=170-(1-al)*30;
+    ctx.save();ctx.globalAlpha=al;ctx.font=`900 46px ${FT}`;const w=ctx.measureText(m.txt).width+80;
+    rr(ctx,VW/2-w/2,yy,w,86,43);ctx.fillStyle=Y;ctx.fill();tx(ctx,m.txt,VW/2,yy+58,`900 46px ${FT}`,'#13244d','center');ctx.restore();break}}
+  ctx.setTransform(1,0,0,1,0,0);
+}
+
+/* ---------- interface ---------- */
+const CSS=`
+#trajMain{display:none;flex:1;min-height:0;overflow:auto;padding-bottom:30px}
+body.traj #trajMain{display:block}
+body.traj #stagewrap,body.traj #bar{display:none}
+.tjcv{width:100%;aspect-ratio:16/9;display:block;border-radius:14px;border:1px solid #22305a;background:repeating-conic-gradient(#1b2748 0 25%,#141e3a 0 50%) 0 0/24px 24px}
+.tjbar{display:flex;gap:10px;align-items:center;margin-top:10px}
+.tjbar button{flex:none;width:46px;height:42px;border-radius:10px;border:0;background:#ffd21f;color:#13244d;font:800 18px inherit;cursor:pointer}
+.tjbar input{flex:1}.tjbar span{flex:none;min-width:116px;text-align:right;font-variant-numeric:tabular-nums;color:#aab6d6;font-size:13px}
+.tjmk{display:grid;grid-template-columns:76px 1fr 32px;gap:6px;margin-bottom:6px}
+.tjmk button{border-radius:8px;border:1px solid #2a3a6a;background:#0a1226;color:#e9ecf2;cursor:pointer;font:inherit}
+.tjmsg{font-size:12px;color:#8fa0cc;margin-top:8px;min-height:16px}
+.tjinfo{font-size:13px;color:#cfd6ea;background:#0a1226;border:1px solid #22305a;border-radius:10px;padding:9px 11px;margin-top:8px;line-height:1.5}
+@media(max-width:900px){body.traj #main{position:static;box-shadow:none;order:0}}
+`;
+const PANEL=`
+<h2>Trajet en incrustation</h2>
+<button class="btn2" id="tjLoad" style="margin-top:0">Importer le CSV du trajet…</button><input type="file" id="tjFile" accept=".csv,text/csv,text/plain" hidden>
+<button class="btn2" id="tjLocal" style="display:none">Utiliser le trajet enregistré sur cet appareil</button>
+<div class="tjinfo" id="tjInfo"></div>
+<div class="hint">Pour enregistrer un trajet avec ton téléphone : <a href="enregistreur.html" target="_blank" style="color:#ffd21f">ouvre l’enregistreur</a>.</div>
+<label>Durée de l'animation (secondes)</label><input type="number" id="tjDur" min="5" max="600" step="1">
+<div class="hint" id="tjFac"></div>
+<label>Position dans la vidéo</label><select id="tjCorner"><option value="br">Bas droite</option><option value="bl">Bas gauche</option><option value="tr">Haut droite</option><option value="tl">Haut gauche</option></select>
+<label>Taille</label><select id="tjSize"><option value="S">Petite</option><option value="M">Moyenne</option><option value="L">Grande</option></select>
+<label class="chk"><input type="checkbox" id="tjSpd"> Afficher la vitesse</label>
+<label class="chk"><input type="checkbox" id="tjTim"> Afficher la durée du trajet</label>
+<h2>Export</h2>
+<div class="hint" style="margin:0 0 6px">Le fichier est en plein cadre avec fond transparent : tu le poses sur la piste au-dessus de la vidéo, sans rien régler.</div>
+<label>Définition (celle de ta vidéo)</label><select id="tjRes"><option value="1280">1280 × 720</option><option value="1920" selected>1920 × 1080</option><option value="3840">3840 × 2160</option></select>
+<button class="btn2" id="tjMov" style="display:none;background:#ffd21f;color:#13244d;font-weight:800;border:0;padding:13px">Vidéo MOV transparente (Première Pro)</button>
+<button class="btn2" id="tjZip" style="display:none">Séquence PNG (ZIP)</button>
+<button class="btn2" id="tjStill">Image fixe (PNG)</button>
+<div class="tjmsg" id="tjMsg"></div><div id="tjDl" style="margin-top:6px"></div>
+<details style="margin-top:18px"><summary style="cursor:pointer;color:#8fa0cc">Réglages avancés</summary>
+<label>Affichage</label><select id="tjView"><option value="incrust">Incrustation (coin de la vidéo)</option><option value="complet">Tableau complet plein écran</option></select>
+<label>Caméra</label><select id="tjCam"><option value="ensemble">Trajet entier visible</option><option value="suivi">Suivi de la voiture (zoom)</option></select>
+<div id="tjZoomBox"><label>Zoom du suivi : <b id="tjZoomV"></b></label><input type="range" id="tjZoom" min="14" max="19" step="0.25"></div>
+<label>Fond</label><select id="tjBg"><option value="sombre">Sombre sans carte</option><option value="carte">Carte (internet)</option><option value="transp">Transparent (tableau complet)</option></select>
+<label>Titre (tableau complet)</label><input type="text" id="tjTitle" maxlength="34">
+<label>Sous-titre (tableau complet)</label><input type="text" id="tjSub" maxlength="48">
+<label class="chk"><input type="checkbox" id="tjAuto"> Repères automatiques (manœuvres, arrêts)</label>
+<div id="tjMarks" style="margin-top:10px"></div>
+<button class="btn2" id="tjAddMk">+ Repère à l'instant affiché</button>
+</details>
+`;
+const MAIN=`<canvas class="tjcv" id="tjCv" width="1280" height="720"></canvas>
+<div class="tjbar"><button id="tjPlay">▶</button><input type="range" id="tjScrub" min="0" max="1000" value="0"><span id="tjTl"></span></div>`;
+
+function info(){
+  const el=E('tjInfo');if(!D){el.textContent='Aucun trajet chargé.';return}
+  el.innerHTML=`<b>${D.P.length} points</b> · ${mmss(D.dur)} de route · ${f1(D.dist)} km<br>${esc(D.date)} · vitesse max ${Math.round(D.maxSpd)} km/h · ${D.auto.length} repère${D.auto.length>1?'s':''} détecté${D.auto.length>1?'s':''}`;
+  E('tjFac').textContent=`Le trajet réel dure ${mmss(D.dur)} : l'animation le joue environ ${Math.round(factor())} fois plus vite.`;
+}
+function fillUI(){
+  E('tjCorner').value=st.corner;E('tjSize').value=st.size;E('tjSpd').checked=st.spd!==false;E('tjTim').checked=st.tim!==false;E('tjView').value=st.mode==='complet'?'complet':'incrust';E('tjTitle').value=st.title||'';E('tjSub').value=st.sub||'';E('tjDur').value=st.dur;E('tjCam').value=st.cam;E('tjZoom').value=st.zoom;E('tjZoomV').textContent='niveau '+(+st.zoom).toFixed(1);
+  E('tjZoomBox').style.display=st.cam==='suivi'?'':'none';E('tjBg').value=st.bg;E('tjAuto').checked=!!st.auto;marksUI();info();
+}
+function marksUI(){
+  const box=E('tjMarks');box.innerHTML=(st.marks||[]).map((m,i)=>`<div class="tjmk"><input type="text" data-mt="${i}" value="${mmss(m.t)}" aria-label="Instant"><input type="text" data-mx="${i}" value="${esc(m.txt)}" maxlength="40" placeholder="Nom du repère"><button data-md="${i}">×</button></div>`).join('')}
+const parseT=s=>{const m=/^\s*(\d+):(\d{1,2})\s*$/.exec(s);return m?(+m[1])*60+(+m[2]):(isFinite(parseFloat(s))?parseFloat(s):0)};
+function redraw(){const cv=E('tjCv');if(!cv||!D||!st)return;const x=cv.getContext('2d');render(x,cv.width,cv.height,a,{still:!playing,backdrop:true});uiTime()}
+function uiTime(){const T=tripT(a);E('tjTl').textContent=`${mmss(T)} / ${mmss(D.dur)} · ×${Math.round(factor())}`;E('tjScrub').value=Math.round(a/total()*1000)}
+function loop(ts){
+  if(!playing)return;const dt=Math.min(.1,(ts-lastTs)/1000||0);lastTs=ts;a+=dt;
+  if(a>=total()){a=total();playing=false;E('tjPlay').textContent='▶'}
+  redraw();if(playing)raf=requestAnimationFrame(loop)}
+function setPlay(on){playing=on;E('tjPlay').textContent=on?'⏸':'▶';cancelAnimationFrame(raf);if(on){if(a>=total()-.01)a=0;lastTs=performance.now();raf=requestAnimationFrame(loop)}else redraw()}
+function setData(txt,fromUser){
+  try{D=build(txt)}catch(e){E('tjMsg').textContent='⚠ Fichier non reconnu : '+e.message;return false}
+  st.csv=txt;if(fromUser){const d=D.date.split('-');st.sub=d.length===3?`${d[2]}/${d[1]}/${d[0]}`:'';}
+  a=0;playing=false;save();fillUI();redraw();return true}
+function dlLink(blob,name){
+  const url=URL.createObjectURL(blob),box=E('tjDl');box.innerHTML='';
+  const l=document.createElement('a');l.href=url;l.download=name;l.textContent='⬇ Télécharger '+name;l.style.cssText='display:block;padding:10px 14px;text-align:center;text-decoration:none;color:#13244d;background:#ffd21f;font-weight:800;border-radius:10px';box.appendChild(l);try{l.click()}catch(_){}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let tileGiveUp=false;
+async function renderFrame(ctx,W,H,aa){render(ctx,W,H,aa,{still:true});if(st.bg==='carte'&&!tileGiveUp&&pend>0){let i=0;for(;i<60&&pend>0;i++){await sleep(100);render(ctx,W,H,aa,{still:true})}if(pend>0)tileGiveUp=true}}
+const slug=s=>(s||'trajet').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'trajet';
+async function exportSeq(kind){
+  if(busyExp||!D)return;busyExp=true;tileGiveUp=false;setPlay(false);
+  const W=+E('tjRes').value,H=W*9/16,fps=30,Nf=Math.round(total()*fps)+1,base='trajet-'+slug(st.title),msg=t=>{E('tjMsg').textContent=t};
+  ['tjStill','tjZip','tjMov'].forEach(i=>E(i).disabled=true);
+  const off=document.createElement('canvas');off.width=W;off.height=H;const ctx=off.getContext('2d');
+  const names=[],files=[];let f=null;
+  try{
+    if(kind==='mov'){f=await getFFmpeg(msg)}
+    for(let i=0;i<Nf;i++){
+      await renderFrame(ctx,W,H,i/fps);
+      const blob=await new Promise(r=>off.toBlob(r,'image/png')),data=new Uint8Array(await blob.arrayBuffer());
+      if(kind==='mov'){const nm=`t${String(i+1).padStart(5,'0')}.png`;await f.writeFile(nm,data);names.push(nm)}
+      else files.push({name:`${base}/${base}_${String(i+1).padStart(4,'0')}.png`,data});
+      msg(`Rendu des images ${i+1} / ${Nf}…`);if(i%4===0)await sleep(0)}
+    if(kind==='zip'){dlLink(makeZip(files),base+'.zip');msg('✔ Séquence PNG prête : '+base+'.zip')}
+    else{
+      ffLog=m=>{const q=/frame=\s*(\d+)/.exec(m);if(q)msg(`Encodage ProRes ${Math.min(+q[1],Nf)} / ${Nf}…`)};
+      const code=await f.exec(['-framerate',String(fps),'-i','t%05d.png','-filter_complex','[0:v]format=rgba,split[c][a];[c]scale=out_color_matrix=bt709:out_range=tv,format=yuv444p10le[y];[a]alphaextract[m];[y][m]alphamerge[o]','-map','[o]','-c:v','prores_ks','-profile:v','4444','-alpha_bits','16','-bits_per_mb',String(W>2000?400:700),'-vendor','apl0','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','out.mov']);
+      ffLog=null;if(code!==0)throw new Error('ffmpeg a renvoyé le code '+code);
+      const data=await f.readFile('out.mov');dlLink(new Blob([data],{type:'video/quicktime'}),base+'.mov');msg('✔ MOV prêt : '+base+'.mov')}
+  }catch(e){ffLog=null;msg('⚠ Export impossible ('+(e&&e.message||e)+'). Essaie la séquence PNG (ZIP) ou une définition plus basse.')}
+  finally{if(f){for(const nm of names){try{await f.deleteFile(nm)}catch(_){}}try{await f.deleteFile('out.mov')}catch(_){}}
+    ['tjStill','tjZip','tjMov'].forEach(i=>E(i).disabled=false);busyExp=false;redraw()}
+}
+function localRec(){
+  try{const r=JSON.parse(localStorage.getItem('watture-trajet-rec'));if(!r||!r.pts||r.pts.length<3)return null;
+    const pad=n=>String(n).padStart(2,'0'),stamp=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
+    return['"Timestamp (CET)","Latitude","Longitude","Elevation (m)","Speed (km/h)","Odometer (km)"'].concat(r.pts.map(p=>`"${stamp(p[0])}","${p[1]}","${p[2]}","${p[3]==null?'':p[3]}","${p[4]}","${p[5]}"`)).join('\n')}catch(e){return null}}
+function mount(panelEl,mainEl,state,saveFn){
+  st=state;save=saveFn||(()=>{});
+  if(!st.corner)st.corner='br';if(!st.size)st.size='M';if(st.bg==='carte'&&!st.bgSet)st.bg='sombre';if(st.dur==null)st.dur=30;if(!st.cam)st.cam='ensemble';if(st.zoom==null)st.zoom=17;if(!st.bg)st.bg='carte';if(st.auto==null)st.auto=true;if(!st.marks)st.marks=[];
+  if(!document.getElementById('tjCss')){const s=document.createElement('style');s.id='tjCss';s.textContent=CSS;document.head.appendChild(s)}
+  panelEl.innerHTML=PANEL;mainEl.innerHTML=MAIN;
+  if(typeof makeZip==='function'&&typeof getFFmpeg==='function'){E('tjZip').style.display='';E('tjMov').style.display=''}
+  const loc=localRec();if(loc)E('tjLocal').style.display='';
+  E('tjLocal').onclick=()=>{const c=localRec();if(c&&setData(c,true))E('tjMsg').textContent='✔ Trajet de cet appareil chargé.'};
+  E('tjLoad').onclick=()=>E('tjFile').click();
+  E('tjFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(setData(String(r.result),true)){E('tjMsg').textContent='✔ '+f.name+' chargé.'}};r.readAsText(f);e.target.value=''};
+  const up=(k,v,keep)=>{st[k]=v;save();if(!keep)fillUI();redraw()};
+  E('tjTitle').oninput=e=>up('title',e.target.value,true);E('tjSub').oninput=e=>up('sub',e.target.value,true);
+  E('tjDur').oninput=e=>{const v=clamp(+e.target.value||30,5,600);const p=a/total();st.dur=v;a=p*total();save();info();redraw()};
+  E('tjCam').onchange=e=>up('cam',e.target.value);E('tjZoom').oninput=e=>{st.zoom=+e.target.value;E('tjZoomV').textContent='niveau '+st.zoom.toFixed(1);save();redraw()};
+  E('tjBg').onchange=e=>{st.bgSet=1;up('bg',e.target.value)};E('tjCorner').onchange=e=>up('corner',e.target.value);E('tjSize').onchange=e=>up('size',e.target.value);E('tjSpd').onchange=e=>up('spd',e.target.checked);E('tjTim').onchange=e=>up('tim',e.target.checked);E('tjView').onchange=e=>up('mode',e.target.value);E('tjAuto').onchange=e=>up('auto',e.target.checked);
+  E('tjMarks').oninput=e=>{const t=e.target;if(t.dataset.mt!==undefined)st.marks[+t.dataset.mt].t=parseT(t.value);else if(t.dataset.mx!==undefined)st.marks[+t.dataset.mx].txt=t.value;save();redraw()};
+  E('tjMarks').onclick=e=>{const i=e.target.dataset.md;if(i===undefined)return;st.marks.splice(+i,1);save();marksUI();redraw()};
+  E('tjAddMk').onclick=()=>{if(!D)return;st.marks.push({t:Math.round(tripT(a)),txt:'Épreuve '+(st.marks.length+1)});save();marksUI();redraw()};
+  E('tjPlay').onclick=()=>setPlay(!playing);
+  E('tjScrub').oninput=e=>{playing=false;cancelAnimationFrame(raf);E('tjPlay').textContent='▶';a=e.target.value/1000*total();redraw()};
+  E('tjStill').onclick=()=>{if(!D)return;const W=+E('tjRes').value,off=document.createElement('canvas');off.width=W;off.height=W*9/16;renderFrame(off.getContext('2d'),off.width,off.height,a).then(()=>off.toBlob(b=>dlLink(b,'trajet-image.png')))};
+  E('tjZip').onclick=()=>exportSeq('zip');E('tjMov').onclick=()=>exportSeq('mov');
+  if(st.csv){try{D=build(st.csv)}catch(_){D=null}}
+  fillUI();if(D)redraw();else{const x=E('tjCv').getContext('2d');x.fillStyle='#0c1426';x.fillRect(0,0,1280,720);x.fillStyle='#9fb0d8';x.font='28px sans-serif';x.textAlign='center';x.fillText('Importe le CSV du trajet pour voir l’animation',640,360)}
+}
+function show(on){document.body.classList.toggle('traj',on);if(!on&&playing)setPlay(false);else if(on&&D)redraw()}
+return{mount,show,setData,redraw,get has(){return !!D}};
+})();
+
+S.tj=S.tj||{};if(S.tj.title==null)S.tj.title=(S.title&&S.title!=='Le verdict')?S.title:'';TJ.mount($('pTraj'),$('trajMain'),S.tj,save);
 /* ============ démarrage ============ */
 Promise.all([document.fonts.load("90px MontBlack"),document.fonts.load("40px MontXBI"),document.fonts.load("40px MontBI"),document.fonts.load("40px RobBold"),document.fonts.load("40px RobReg")]).then(()=>{buildUI();refresh();requestAnimationFrame(frame)});
 window.__t={set:(x)=>{playing=false;t=x;refresh()},setS:(o)=>{Object.assign(S,o);buildUI();refresh()},draw:(W,H,x)=>{const c=document.createElement('canvas');c.width=W;c.height=H;draw(c,W,H,x,snap());return c}};
