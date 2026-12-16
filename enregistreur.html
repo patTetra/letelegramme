@@ -50,7 +50,8 @@ canvas{width:100%;aspect-ratio:1/1;max-height:300px;margin-top:14px;border-radiu
 
   <div class="card" id="done" hidden>
     <div id="sum" style="font-weight:700"></div>
-    <button class="btn y" id="exp">Enregistrer le fichier du trajet</button>
+    <button class="btn y" id="exp">Enregistrer le fichier du trajet (CSV)</button>
+    <button class="btn" id="gpx">Enregistrer en GPX</button>
     <button class="btn" id="clr">Effacer ce trajet</button>
     <div class="hint" id="msg"></div>
   </div>
@@ -161,14 +162,20 @@ function toCSV(){
   for(const p of R.pts)rows.push(`"${stamp(p[0])}","${p[1]}","${p[2]}","${p[3]==null?'':p[3]}","${p[4]}","${p[5]}"`);
   return rows.join('\n')+'\n';
 }
-$('exp').onclick=async()=>{
+function toGPX(){
+  const d=new Date(R.pts[0][0]),esc=x=>String(x);
+  const pts=R.pts.map(p=>`<trkpt lat="${p[1]}" lon="${p[2]}">${p[3]==null?'':`<ele>${p[3]}</ele>`}<time>${new Date(p[0]).toISOString()}</time></trkpt>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="En Watture enregistreur" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>Trajet du ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}</name><time>${d.toISOString()}</time></metadata>\n<trk><name>Trajet ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}h${pad(d.getMinutes())}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`}
+async function exportAs(kind){
   const P=R.pts;if(P.length<3)return;
-  const d=new Date(P[0][0]),name=`trajet-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}h${pad(d.getMinutes())}.csv`;
-  const file=new File([toCSV()],name,{type:'text/csv'});
+  const d=new Date(P[0][0]),base=`trajet-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}h${pad(d.getMinutes())}`;
+  const gpx=kind==='gpx',name=base+(gpx?'.gpx':'.csv');
+  const file=new File([gpx?toGPX():toCSV()],name,{type:gpx?'application/gpx+xml':'text/csv'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});$('msg').textContent='Fichier prêt : '+name;return}}catch(e){if(e&&e.name==='AbortError')return}
   const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   $('msg').textContent='Fichier téléchargé : '+name+'. Cherche-le dans tes téléchargements.';
-};
+}
+$('exp').onclick=()=>exportAs('csv');$('gpx').onclick=()=>exportAs('gpx');
 startWatch();
 if(R.active){tick=setInterval(ui,1000);if(R.paused&&R.auto&&document.visibilityState==='visible')resume();else if(!R.paused)lock()}
 ui();
