@@ -152,6 +152,7 @@ body.story.sbprev .sbedit{display:none}
     <input type="range" id="noteR" min="0" max="5" step="0.5">
     <input type="number" id="note" min="0" max="5" step="0.1" style="margin-top:6px">
     <label>Épreuves déjà ajoutées (clique pour modifier)</label><div id="epList" class="eplist"></div><div class="hint" id="epHint" style="display:none"></div>
+    <div id="epMove" style="display:none;gap:6px;margin:0 0 8px"><button class="btn2" id="epUp" style="flex:1">↑ Monter</button><button class="btn2" id="epDown" style="flex:1">↓ Descendre</button></div>
     <button class="btn2" id="addItem">➕ Ajouter à la fiche finale (et passer à l'épreuve suivante)</button>
     <div class="hint" id="sbLink" style="display:none">Cette épreuve vient du storyboard : le nom et la note que tu règles ici sont mis à jour dans la fiche et dans la note finale.</div>
     <h2>Position à l'écran</h2>
@@ -1918,9 +1919,16 @@ function epList(){const box=$('epList');if(!box)return;
   box.innerHTML=S.items.length?S.items.map((it,i)=>`<button class="epchip${S.sbIdx===i?' on':''}" data-ep="${i}">${i+1}. ${esc(it[0]||'Sans titre')}</button>`).join(''):'<span class="hint" style="margin:0">Aucune épreuve ajoutée pour le moment.</span>';
   const ed=S.sbIdx!=null&&S.items[S.sbIdx];
   if($('addItem'))$('addItem').textContent=ed?'✔ Terminé : passer à une nouvelle épreuve':'➕ Ajouter à la fiche finale (et passer à l\'épreuve suivante)';
-  if($('epHint')){$('epHint').style.display=ed?'':'none';if(ed)$('epHint').textContent='Tu modifies l’épreuve n°'+(S.sbIdx+1)+' : le nom, la note et le pictogramme sont mis à jour directement dans la fiche finale.'}}
+  if($('epHint')){$('epHint').style.display=ed?'':'none';if(ed)$('epHint').textContent='Tu modifies l’épreuve n°'+(S.sbIdx+1)+' : le nom, la note et le pictogramme sont mis à jour directement dans la fiche finale.';epShowMove()}}
+function epShowMove(){const ed=S.sbIdx!=null&&S.items[S.sbIdx];const bx=$('epMove');if(!bx)return;bx.style.display=ed?'flex':'none';if(ed){$('epUp').disabled=S.sbIdx<=0;$('epDown').disabled=S.sbIdx>=S.items.length-1}}
+function epMove(d){const i=S.sbIdx,j=i+d;if(i==null||j<0||j>=S.items.length)return;
+  [S.items[i],S.items[j]]=[S.items[j],S.items[i]];
+  const q=S.sb&&S.sb.seqs;if(q&&i<6&&j<6){const a='E'+(i+1),c='E'+(j+1);if(q[a]&&q[c]){const t=q[a];q[a]=q[c];q[c]=t}}
+  S.sbIdx=j;S.num=String(j+1);save();buildUI();refresh()}
 function epNew(){S.sbIdx=null;S.num=String(S.items.length+1);S.name='';S.icon='auto';save();buildUI();refresh();if($('name'))$('name').focus()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ep]');if(!b)return;const i=+b.dataset.ep;if(S.sbIdx===i){epNew();return}sbJump('bandeau',i)});
+
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#epUp,#epDown');if(b&&!b.disabled)epMove(b.id==='epUp'?-1:1)});
 
 /* ============ démarrage ============ */
 Promise.all([document.fonts.load("90px MontBlack"),document.fonts.load("40px MontXBI"),document.fonts.load("40px MontBI"),document.fonts.load("40px RobBold"),document.fonts.load("40px RobReg")]).then(()=>{buildUI();refresh();requestAnimationFrame(frame)});
