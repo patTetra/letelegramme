@@ -8,16 +8,16 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:#0c1426;color:#e9ecf2;font:16px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 main{max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
-h1{font:italic 800 24px -apple-system,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:6px 0 16px;color:#ffd21f}
+h1{font:italic 800 24px -apple-system,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:6px 0 16px;color:#B2CB1E}
 h1 small{display:block;font:600 12px -apple-system,sans-serif;letter-spacing:.14em;color:#8fa0cc;margin-top:2px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:#101a33;border:1px solid #22305a;font-size:14px;color:#cfd6ea}
 .dot{width:10px;height:10px;border-radius:50%;background:#7f90b8}
-.dot.ok{background:#2ee59d}.dot.mid{background:#ffd21f}.dot.bad{background:#ff5a4d}
-.big{display:block;width:100%;margin-top:18px;padding:26px 16px;border:0;border-radius:20px;background:#ffd21f;color:#13244d;font:800 24px -apple-system,sans-serif;cursor:pointer}
+.dot.ok{background:#2ee59d}.dot.mid{background:#B2CB1E}.dot.bad{background:#ff5a4d}
+.big{display:block;width:100%;margin-top:18px;padding:26px 16px;border:0;border-radius:20px;background:#B2CB1E;color:#162841;font:800 24px -apple-system,sans-serif;cursor:pointer}
 .big.stop{background:#ff5a4d;color:#fff}
 .big:disabled{opacity:.45}
 .btn{display:block;width:100%;margin-top:10px;padding:15px;border-radius:14px;border:1px solid #2a3a6a;background:#0a1226;color:#e9ecf2;font:700 16px -apple-system,sans-serif;cursor:pointer;text-align:center;text-decoration:none}
-.btn.y{background:#ffd21f;color:#13244d;border-color:#ffd21f}
+.btn.y{background:#B2CB1E;color:#162841;border-color:#B2CB1E}
 .live{margin-top:18px;text-align:center}
 .time{font:900 76px/1 -apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .row{display:flex;gap:10px;margin-top:14px}
@@ -44,7 +44,7 @@ canvas{width:100%;aspect-ratio:1/1;max-height:300px;margin-top:14px;border-radiu
     <canvas id="cv" width="600" height="600"></canvas>
   </div>
 
-  <div class="hint" id="pn" hidden style="text-align:center;font-size:15px;color:#ffd21f">En pause : l’enregistrement est arrêté. Les secondes de pause ne comptent pas dans la durée.</div>
+  <div class="hint" id="pn" hidden style="text-align:center;font-size:15px;color:#B2CB1E">En pause : l’enregistrement est arrêté. Les secondes de pause ne comptent pas dans la durée.</div>
   <button class="big" id="go" disabled>● Démarrer l'enregistrement</button>
   <button class="btn" id="pz" hidden>❚❚ Pause</button>
 
@@ -120,8 +120,8 @@ function draw(){
   let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of P){a=Math.min(a,p[1]);b=Math.max(b,p[1]);c=Math.min(c,p[2]);d=Math.max(d,p[2])}
   const k=Math.cos((a+b)/2*Math.PI/180),w=Math.max((d-c)*k,1e-5),h=Math.max(b-a,1e-5),s=(W-80)/Math.max(w,h),ox=(W-w*s)/2,oy=(W-h*s)/2;
   const X=p=>ox+(p[2]-c)*k*s,Y=p=>W-oy-(p[1]-a)*s;
-  x.lineJoin=x.lineCap='round';x.beginPath();P.forEach((p,i)=>i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p)));x.strokeStyle='#ffd21f';x.lineWidth=8;x.stroke();
-  const L=P[P.length-1];x.beginPath();x.arc(X(L),Y(L),13,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=5;x.strokeStyle='#ffd21f';x.stroke();
+  x.lineJoin=x.lineCap='round';x.beginPath();P.forEach((p,i)=>i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p)));x.strokeStyle='#B2CB1E';x.lineWidth=8;x.stroke();
+  const L=P[P.length-1];x.beginPath();x.arc(X(L),Y(L),13,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=5;x.strokeStyle='#B2CB1E';x.stroke();
 }
 function ui(){
   const P=R.pts,L=P[P.length-1];
