@@ -151,6 +151,7 @@ body.story.sbprev .sbedit{display:none}
     <label>Note : <b id="noteTxt"></b> / 5</label>
     <input type="range" id="noteR" min="0" max="5" step="0.5">
     <input type="number" id="note" min="0" max="5" step="0.1" style="margin-top:6px">
+    <label>Épreuves déjà ajoutées (clique pour modifier)</label><div id="epList" class="eplist"></div><div class="hint" id="epHint" style="display:none"></div>
     <button class="btn2" id="addItem">➕ Ajouter à la fiche finale (et passer à l'épreuve suivante)</button>
     <div class="hint" id="sbLink" style="display:none">Cette épreuve vient du storyboard : le nom et la note que tu règles ici sont mis à jour dans la fiche et dans la note finale.</div>
     <h2>Position à l'écran</h2>
@@ -807,7 +808,7 @@ function frame(now){const dt=(now-last)/1000;last=now;if(playing){t+=dt;const T=
 function info(){const T=duration(snap());$('expInfo').textContent=`Durée : ${T.toFixed(1)} s · ${Math.ceil(T*(+S.fps))+2} images · ${S.fmt.replace('x',' × ')}`}
 
 function buildUI(){
-  sbInit();icoOpts();
+  sbInit();icoOpts();epList();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
   $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
   $('num').value=S.num;$('name').value=S.name;$('icon').value=S.icon;$('note').value=S.note;$('noteR').value=S.note;$('noteTxt').textContent=fmt(+S.note,true);
@@ -833,7 +834,7 @@ function upd(k,v,rebuild){S[k]=v;save();if(rebuild)buildUI();else info();t=0;ref
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{S.sbIdx=null;upd('mode',b.dataset.mode,true)});
 $('num').oninput=e=>upd('num',e.target.value);
 $('name').oninput=e=>{upd('name',e.target.value);sbSync()};
-$('icon').onchange=e=>upd('icon',e.target.value);
+$('icon').onchange=e=>{upd('icon',e.target.value);sbSync()};
 $('note').oninput=e=>{upd('note',e.target.value);sbSync();$('noteR').value=e.target.value;$('noteTxt').textContent=fmt(clamp(+e.target.value||0,0,5),true)};
 $('noteR').oninput=e=>{upd('note',+e.target.value);sbSync();$('note').value=e.target.value;$('noteTxt').textContent=fmt(+e.target.value,true)};
 $('pos').onclick=e=>{if(e.target.dataset.p)upd('pos',e.target.dataset.p,true)};
@@ -867,7 +868,7 @@ $('verdict').oninput=e=>upd('verdict',e.target.value);
 $('autoFinal').onchange=e=>upd('autoFinal',e.target.checked,true);
 $('finalNote').oninput=e=>upd('finalNote',e.target.value);
 $('addRow').onclick=()=>{S.items.push(['',3,'auto']);save();buildUI()};
-$('addItem').onclick=()=>{S.sbIdx=null;S.items.push([S.name||'',clamp(+S.note||0,0,5),S.icon==='auto'?iconGuess(S.name):S.icon]);S.num=String((+S.num||S.items.length)+1);S.name='';save();buildUI();$('name').focus()};
+$('addItem').onclick=()=>{if(S.sbIdx!=null){epNew();return}S.sbIdx=null;S.items.push([S.name||'',clamp(+S.note||0,0,5),S.icon==='auto'?iconGuess(S.name):S.icon]);S.num=String((+S.num||S.items.length)+1);S.name='';save();buildUI();$('name').focus()};
 $('items').oninput=e=>{const i=e.target.dataset.i,k=e.target.dataset.k;if(i===undefined)return;S.items[+i][+k]=k==='1'?(e.target.value===''?null:+e.target.value):e.target.value;if(k==='0')S.items[+i][2]='auto';save();$('avgTxt').textContent=fmt(avg(),true);if(S.autoFinal)$('finalNote').value=avg();refresh()};
 $('items').onclick=e=>{if(e.target.dataset.del!==undefined){S.items.splice(+e.target.dataset.del,1);save();buildUI()}};
 $('fmt').onchange=e=>upd('fmt',e.target.value,true);
@@ -1211,7 +1212,7 @@ function sbJump(go,i){
   else if(go==='final')S.mode='final';else if(go==='fin')S.mode='fin';else S.mode='generique';
   save();t=0;buildUI();refresh();
 }
-function sbSync(){if(S.sbIdx!=null&&S.items[S.sbIdx]){S.items[S.sbIdx][0]=S.name||'';S.items[S.sbIdx][1]=clamp(+S.note||0,0,5);save()}}
+function sbSync(){if(S.sbIdx!=null&&S.items[S.sbIdx]){S.items[S.sbIdx][0]=S.name||'';S.items[S.sbIdx][1]=clamp(+S.note||0,0,5);S.items[S.sbIdx][2]=S.icon||'auto';save();if(typeof epList==='function')epList()}}
 function sbDownload(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('#storyMain');if(!el)return;
@@ -1904,12 +1905,23 @@ function icoBind(){
   $('icoUp').onclick=()=>$('icoFile').click();
   $('icoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
     r.onload=()=>{const d=icoClean(String(r.result));if(!d){$('icoMsg').textContent='⚠ Ce fichier n’est pas un SVG lisible.';return}
-      S.ui=S.ui||{};const k='u'+Date.now().toString(36);S.ui[k]={n:f.name.replace(/\.svg$/i,'').slice(0,24),d};S.icon=k;
+      S.ui=S.ui||{};const k='u'+Date.now().toString(36);S.ui[k]={n:f.name.replace(/\.svg$/i,'').slice(0,24),d};S.icon=k;sbSync();
       $('icoMsg').textContent='✔ Picto ajouté. Il prend la couleur du thème.';save();icoOpts();$('icon').value=k;if($('icoDel'))$('icoDel').style.display='';refresh()};
     r.readAsText(f)};
   $('icoDel').onclick=()=>{const k=S.icon;if(!(S.ui&&S.ui[k]))return;delete S.ui[k];delete MI[k];S.icon='auto';S.items.forEach(x=>{if(x[2]===k)x[2]='auto'});$('icoMsg').textContent='Picto retiré.';save();icoOpts();$('icon').value='auto';refresh()}}
 
 icoBind();
+/* ============ liste des épreuves déjà créées (modifiables) ============ */
+(function(){const st=document.createElement('style');st.textContent='.eplist{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.epchip{padding:7px 10px;border-radius:8px;border:1px solid #2a3a6a;background:#0a1226;color:#e9ecf2;cursor:pointer;font:inherit;font-size:13px;text-align:left}.epchip.on{background:#B2CB1E;color:#162841;border-color:#B2CB1E;font-weight:700}';document.head.appendChild(st)})();
+function epList(){const box=$('epList');if(!box)return;
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  box.innerHTML=S.items.length?S.items.map((it,i)=>`<button class="epchip${S.sbIdx===i?' on':''}" data-ep="${i}">${i+1}. ${esc(it[0]||'Sans titre')}</button>`).join(''):'<span class="hint" style="margin:0">Aucune épreuve ajoutée pour le moment.</span>';
+  const ed=S.sbIdx!=null&&S.items[S.sbIdx];
+  if($('addItem'))$('addItem').textContent=ed?'✔ Terminé : passer à une nouvelle épreuve':'➕ Ajouter à la fiche finale (et passer à l\'épreuve suivante)';
+  if($('epHint')){$('epHint').style.display=ed?'':'none';if(ed)$('epHint').textContent='Tu modifies l’épreuve n°'+(S.sbIdx+1)+' : le nom, la note et le pictogramme sont mis à jour directement dans la fiche finale.'}}
+function epNew(){S.sbIdx=null;S.num=String(S.items.length+1);S.name='';S.icon='auto';save();buildUI();refresh();if($('name'))$('name').focus()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ep]');if(!b)return;const i=+b.dataset.ep;if(S.sbIdx===i){epNew();return}sbJump('bandeau',i)});
+
 /* ============ démarrage ============ */
 Promise.all([document.fonts.load("90px MontBlack"),document.fonts.load("40px MontXBI"),document.fonts.load("40px MontBI"),document.fonts.load("40px RobBold"),document.fonts.load("40px RobReg")]).then(()=>{buildUI();refresh();requestAnimationFrame(frame)});
 window.__t={set:(x)=>{playing=false;t=x;refresh()},setS:(o)=>{Object.assign(S,o);buildUI();refresh()},draw:(W,H,x)=>{const c=document.createElement('canvas');c.width=W;c.height=H;draw(c,W,H,x,snap());return c}};
