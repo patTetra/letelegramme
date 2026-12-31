@@ -137,14 +137,14 @@ body.story.sbprev .sbedit{display:none}
 <div id="app">
 <div id="panel">
   <h1>En Watture<small>Storyboard · notes · incrustations vidéo</small></h1>
-  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab" data-mode="ep" style="flex:1 1 100%">Intro d'épreuve</button><button class="tab" data-mode="bdg" style="flex:1 1 100%">Badge</button><button class="tab" data-mode="btn" style="flex:1 1 100%">Boutons (Boostez / Abonnez-vous)</button><button class="tab" data-mode="chr" style="flex:1 1 100%">Chrono</button><button class="tab" data-mode="logo" style="flex:1 1 100%">Logo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
+  <div class="tabs"><button class="tab" data-mode="ep" style="flex:1 1 100%">Intro d'épreuve</button><button class="tab" data-mode="bdg" style="flex:1 1 100%">Badge</button><button class="tab" data-mode="btn" style="flex:1 1 100%">Boutons (Boostez / Abonnez-vous)</button><button class="tab" data-mode="chr" style="flex:1 1 100%">Chrono</button><button class="tab" data-mode="logo" style="flex:1 1 100%">Logo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
 
   <div id="pBandeau">
     <h2>Épreuve</h2>
     <label>Numéro</label><input type="number" id="num" min="1" step="1">
     <label>Nom de l'épreuve</label><input type="text" id="name" maxlength="40">
     <label>Pictogramme</label>
-    <select id="icon"><option value="auto">Automatique (selon le nom)</option><option value="seat">Siège auto</option><option value="park">Stationnement</option><option value="trunk">Coffre</option><option value="wheel">Maniabilité</option><option value="bolt">Éclair</option><option value="none">Aucun</option></select>
+    <select id="icon"><option value="auto">Automatique (selon le nom)</option><option value="seat">Siège auto</option><option value="park">Stationnement</option><option value="trunk">Coffre</option><option value="wheel">Maniabilité</option><option value="bolt">Éclair</option><option value="car">Voiture</option><option value="hill">Côte, montagne</option><option value="gauge">Compteur, voie express</option><option value="plug">Prise, recharge</option><option value="box">Gros chargement</option><option value="none">Aucun</option></select>
     <button class="btn2" id="icoUp" style="margin-top:6px">Importer mon picto (SVG)…</button><input type="file" id="icoFile" accept=".svg,image/svg+xml" hidden>
     <button class="btn2" id="icoDel" style="display:none">Retirer ce picto</button>
     <div class="hint" id="icoMsg">Un SVG d'une seule couleur (noir, par exemple) donne le meilleur résultat : l'appli le recolore selon le thème.</div>
@@ -2037,7 +2037,24 @@ function drawAnn(c,Wl,Hl,t,S){
     c.fillStyle='#fff';c.fillText(NM,Wl-mr+(1-q)*40,by+ts+fs+34);}
   c.restore();
 }
-function anInit(){if(S.itemsV!==2){S.items=[['Pierre qui roule',null,'wheel'],['Pente-côte',null,'bolt'],['Pied au plancher',null,'bolt'],['Braquage en ville',null,'wheel'],['Bébé à bord',null,'seat'],['Courses en sacs',null,'trunk'],['Ça déménage',null,'trunk'],['Prise de courant',null,'bolt']];S.itemsV=2;if(S.ei)S.ei.sel=0;if(S.an&&S.an.sel)delete S.an.sel;try{save()}catch(e){}}if(S.dyn===undefined)S.dyn=2;if(S.custom){S.custom='';save()}  /* plus de couleur d'accent au choix : tout est au vert du logo */
+function icoExtra(){
+  const circ=(c,x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+  ICONS.car=function(c,col,bg){c.fillStyle=col;rr(c,6,44,88,28,9);c.fill();c.beginPath();c.moveTo(22,46);c.lineTo(34,24);c.lineTo(68,24);c.lineTo(80,46);c.closePath();c.fill();
+    c.fillStyle=bg;c.beginPath();c.moveTo(30,44);c.lineTo(38,29);c.lineTo(47,29);c.lineTo(47,44);c.closePath();c.fill();c.beginPath();c.moveTo(53,44);c.lineTo(53,29);c.lineTo(65,29);c.lineTo(73,44);c.closePath();c.fill();
+    for(const x of[28,72]){circ(c,x,72,15,bg);circ(c,x,72,10,col);circ(c,x,72,4,bg)}};
+  ICONS.hill=function(c,col,bg){c.fillStyle=col;c.beginPath();c.moveTo(2,88);c.lineTo(40,14);c.lineTo(78,88);c.closePath();c.fill();
+    c.strokeStyle=bg;c.lineWidth=5;c.lineJoin='round';c.beginPath();c.moveTo(48,88);c.lineTo(72,46);c.lineTo(98,88);c.closePath();c.fillStyle=col;c.fill();c.stroke();
+    c.fillStyle=bg;c.beginPath();c.moveTo(40,14);c.lineTo(28,38);c.lineTo(36,33);c.lineTo(41,41);c.lineTo(47,33);c.lineTo(53,38);c.closePath();c.fill()};
+  ICONS.gauge=function(c,col,bg){c.strokeStyle=col;c.lineCap='round';c.lineWidth=12;c.beginPath();c.arc(50,58,36,.78*Math.PI,2.22*Math.PI);c.stroke();
+    c.lineWidth=9;c.beginPath();c.moveTo(50,58);c.lineTo(72,32);c.stroke();circ(c,50,58,10,col);
+    c.lineWidth=5;for(const a of[1.1,1.5,1.9]){c.beginPath();c.moveTo(50+Math.cos(a*Math.PI)*24,58+Math.sin(a*Math.PI)*24);c.lineTo(50+Math.cos(a*Math.PI)*17,58+Math.sin(a*Math.PI)*17);c.stroke()}};
+  ICONS.plug=function(c,col,bg){c.fillStyle=col;rr(c,36,8,9,26,3);c.fill();rr(c,55,8,9,26,3);c.fill();rr(c,24,32,52,38,13);c.fill();c.fillRect(43,66,14,28);
+    c.fillStyle=bg;c.beginPath();[[54,38],[40,54],[48,54],[45,66],[60,48],[52,48]].forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill()};
+  ICONS.box=function(c,col,bg){c.fillStyle=col;rr(c,8,28,84,60,6);c.fill();c.fillStyle=bg;c.fillRect(42,28,16,24);rr(c,16,62,26,13,3);c.fill();
+    c.fillStyle=col;rr(c,2,16,96,16,5);c.fill();c.fillStyle=bg;c.fillRect(42,16,16,16)}}
+function anInit(){icoExtra();if(S.mode==='story'){S.mode='ep';save()}
+  if(S.itemsV!==3){const old=S.items||[],NEW=[['Pierre qui roule','car'],['Pente-côte','hill'],['Pied au plancher','gauge'],['Braquage en ville','wheel'],['Bébé à bord','seat'],['Courses en sacs','trunk'],['Ça déménage','box'],['Prise de courant','plug']];
+    S.items=NEW.map(n=>{const o=old.find(x=>x[0]===n[0]);return[n[0],o?o[1]:null,n[1]]});S.itemsV=3;if(S.ei)S.ei.sel=0;try{save()}catch(e){}}if(S.dyn===undefined)S.dyn=2;if(S.custom){S.custom='';save()}  /* plus de couleur d'accent au choix : tout est au vert du logo */
   S.tr=Object.assign({dur:1.4,dir:'lr',logo:false},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[]},S.an||{})}
 function anFill(){document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn));$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trLogo').checked=S.tr.logo===true;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
 function anBind(){
