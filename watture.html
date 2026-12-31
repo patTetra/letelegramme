@@ -544,7 +544,7 @@ function drawFinal(c,Wl,Hl,t,S,th){
     for(let i=0;i<20;i++){c.rotate(Math.PI/10);c.beginPath();c.moveTo(0,0);c.lineTo(Hl+Wl,-90);c.lineTo(Hl+Wl,90);c.closePath();c.fill()}c.restore();
   }
   c.save();c.globalAlpha=out;
-  if(logoOn)logo(c,L?lx+180:Wl/2,L?60:70,L?.62:.78,t,S,th);
+  if(logoOn){const lgw=L?420:500;logoReal(c,L?lx+300:Wl/2,L?28:36,lgw,t,S)}
   /* carte des épreuves */
   const p=eb((t-.1)/.6,1.4),slide=-(lx+lw+200)*(1-p),sk=24;
   c.save();c.translate(slide,0);panel(c,lx,ly,lw,lh,sk,th);
@@ -2064,6 +2064,18 @@ function drawLogoScr(c,Wl,Hl,t,S,th){
   if(q>0){const pp=eob((t-LG_BAND_T)/.6),by=y+h*.62;c.save();c.beginPath();c.rect(x-10,by-40,(w+20)*eoc(q),h*.5+80);c.clip();
     c.translate(x+w/2,y+h/2);const sc=.92+.08*pp;c.scale(sc,sc);c.translate(-(x+w/2),-(y+h/2));
     c.drawImage(LG_IM[1].img,x,y,w,h);c.restore()}
+  c.restore();
+}
+/* Note finale : le vrai logo (PDF) en haut de la carte, « Saison 3 » arrive juste après */
+function logoReal(c,cx,y,w,t,S){
+  let im;try{im=LG_IM}catch(e){return}
+  if(!im[0].ok||!im[1].ok)return;
+  const p=eb((t-.15)/.5,2);if(p<=.01)return;
+  const h=w*935.68/1866.48,x=cx-w/2,my=y+h/2;
+  c.save();c.translate(cx,my);c.scale(p,p);c.translate(-cx,-my);
+  c.drawImage(im[0].img,x,y,w,h);
+  const rp=eb((t-.4)/.4,1.8);
+  if(rp>0&&S.season){const bx=x+w*.581,by=y+h*.80;c.save();c.translate(bx,by);c.scale(rp,rp);c.translate(-bx,-by);c.drawImage(im[1].img,x,y,w,h);c.restore()}
   c.restore();
 }
 function lgInit(){S.lg=Object.assign({dur:3.5,bg:false},S.lg||{})}
