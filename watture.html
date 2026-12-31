@@ -137,7 +137,7 @@ body.story.sbprev .sbedit{display:none}
 <div id="app">
 <div id="panel">
   <h1>En Watture<small>Storyboard · notes · incrustations vidéo</small></h1>
-  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
+  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
 
   <div id="pBandeau">
     <h2>Épreuve</h2>
@@ -221,6 +221,15 @@ body.story.sbprev .sbedit{display:none}
     <div class="hint">Petites tuiles en bas à droite, qui s'ajoutent à mesure, avec le nom de l'épreuve en gros dessous. Les épreuves viennent de la liste de l'onglet « Une épreuve » (même ordre, mêmes pictos). Durée : <b id="anDur"></b>.</div>
     <label>Épreuves à afficher, dans cet ordre (coche / ↑ ↓)</label><div id="anList"></div>
     <label class="chk"><input type="checkbox" id="anBg"> Fond gris pour l'aperçu (décoché : fond transparent, à incruster)</label>
+  </div>
+  <div id="pNom" style="display:none">
+    <h2>Noms</h2>
+    <div class="hint">Bandeau d'identification en bas à gauche (nom sur vert, fonction sur bleu marine). Choisis la personne, puis exporte : un export par personne.</div>
+    <label>Personne</label><select id="nmSel"></select>
+    <label>Nom</label><input type="text" id="nmName" maxlength="40">
+    <label>Fonction</label><input type="text" id="nmRole" maxlength="60">
+    <div style="display:flex;gap:6px"><button class="btn2" id="nmAdd" style="flex:1">+ Ajouter une personne</button><button class="btn2" id="nmDel" style="flex:1">Supprimer</button></div>
+    <label class="chk"><input type="checkbox" id="nmBg"> Fond gris pour l'aperçu (décoché : transparent)</label>
   </div>
   <div id="pTraj" style="display:none"></div>
   <div id="pStyle">
@@ -781,7 +790,7 @@ function drawFin(c,t,S){
 }
 
 /* ============ rendu ============ */
-function duration(S){return S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
+function duration(S){return S.mode==='nom'?nmDur():S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
 function tgLogo(c,Wl,Hl,t,S){
   if(!S.tgOn)return;
   const T=duration(S),p=eb((t-.25)/.5,1.8),q=1-clamp((t-(T-.3))/.3);
@@ -797,8 +806,8 @@ function draw(cv,W,H,t,S){
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
   const k=W>H?W/1920:W/1180;c.scale(k,k);
   const th=themeOf(S),Wl=W/k,Hl=H/k;
-  if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
-  if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann')tgLogo(c,Wl,Hl,t,S);
+  if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='nom')drawNom(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
+  if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann'&&S.mode!=='nom')tgLogo(c,Wl,Hl,t,S);
 }
 
 /* ============ état et interface ============ */
@@ -824,7 +833,7 @@ function info(){const T=duration(snap());$('expInfo').textContent=`Durée : ${T.
 function buildUI(){
   sbInit();icoOpts();epList();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
-  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pTr').style.display=S.mode==='trans'?'':'none';$('pAnn').style.display=S.mode==='ann'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
+  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pTr').style.display=S.mode==='trans'?'':'none';$('pAnn').style.display=S.mode==='ann'?'':'none';$('pNom').style.display=S.mode==='nom'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
   $('num').value=S.num;$('name').value=S.name;$('icon').value=S.icon;$('note').value=S.note;$('noteR').value=S.note;$('noteTxt').textContent=fmt(+S.note,true);
   document.querySelectorAll('#pos button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.pos));
   $('ftitle').value=S.title;$('autoFinal').checked=S.autoFinal;$('finalNote').value=S.autoFinal?avg():S.finalNote;$('finalNote').disabled=S.autoFinal;
@@ -839,7 +848,7 @@ function buildUI(){
   labels();info();setPreview();
   if(S.mode==='story'){sbPanel();sbRender()}else sbView();
   TJ.show(S.mode==='traj');
-  if(S.mode==='pres')presFill();if(S.mode==='trans'||S.mode==='ann')anFill();
+  if(S.mode==='pres')presFill();if(S.mode==='trans'||S.mode==='ann')anFill();if(S.mode==='nom')nmFill();
 }
 function labels(){const g=S.mode==='generique',y=g&&S.gOut==='yellow';$('expMov').textContent=y?'⬇ Exporter la vidéo MP4 (avec musique)':g?'⬇ Exporter en MOV ProRes 4444 (transparent, avec musique)':'⬇ Exporter en MOV ProRes 4444 (transparent)';$('exp').textContent=y?'Séquence PNG (ZIP)':'Séquence PNG transparente (ZIP)'}
 function tgTxt(){$('tgSt').textContent=Math.round(S.tgS/1.2)+' %';$('tgXt').textContent=Math.round(S.tgX)+' %';$('tgYt').textContent=Math.round(S.tgY)+' %'}
@@ -941,7 +950,7 @@ function makeZip(files){
   parts.push(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cds),u32(off),u16(0));
   return new Blob(parts,{type:'application/zip'});
 }
-const baseOf=st=>st.mode==='trans'?'transition-en-watture':st.mode==='ann'?'annonce-des-epreuves':st.mode==='pres'?'presentation-'+slug(st.pr&&st.pr.model||st.title):st.mode==='fin'?'ecran-de-fin':st.mode==='generique'?'generique-en-watture':st.mode==='bandeau'?`epreuve${st.num?'-'+st.num:''}-${slug(st.name)}`:`note-finale-${slug(st.title)}`;
+const baseOf=st=>st.mode==='nom'?'nom-'+slug((nmCur(st)||{}).n||'')+'-en-watture':st.mode==='trans'?'transition-en-watture':st.mode==='ann'?'annonce-des-epreuves':st.mode==='pres'?'presentation-'+slug(st.pr&&st.pr.model||st.title):st.mode==='fin'?'ecran-de-fin':st.mode==='generique'?'generique-en-watture':st.mode==='bandeau'?`epreuve${st.num?'-'+st.num:''}-${slug(st.name)}`:`note-finale-${slug(st.title)}`;
 const nFrames=(st,fps)=>st.mode==='generique'?Math.round(duration(st)*fps):Math.ceil(duration(st)*fps)+2;
 const slug=s=>(s||'note').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'note';
 let dlUrl=null;
@@ -1950,8 +1959,50 @@ function anBind(){
     else if(id==='anBg')S.an.bg=e.target.checked;else return;
     save();anFill();refresh()};
   $('pTr').addEventListener('input',on);$('pTr').addEventListener('change',on);$('pAnn').addEventListener('input',on);$('anList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=+b.dataset.k,o=anOrd(S),j=b.dataset.a==='up'?k-1:k+1;[o[k],o[j]]=[o[j],o[k]];save();anFill();refresh()});$('anList').addEventListener('change',e=>{const c=e.target;if(c.dataset.a!=='chk')return;const i=+c.dataset.i,off=S.an.off;if(c.checked){const x=off.indexOf(i);if(x>=0)off.splice(x,1)}else if(!off.includes(i))off.push(i);save();anFill();refresh()});$('pAnn').addEventListener('change',on)}
+/* ---- noms (bandeau d'identification) ---- */
+const NM_T=5.5;
+function nmDur(){return NM_T}
+function nmCur(S){const L=(S.nm&&S.nm.list)||[];return L[Math.min(Math.max(0,S.nm.sel|0),L.length-1)]||{n:'',r:''}}
+function drawNom(c,Wl,Hl,t,S){
+  const P=nmCur(S),port=Wl<Hl,k=port?.62:1,NMt=(P.n||'').toUpperCase(),RL=P.r||'';
+  if(S.nm.bg===true){c.fillStyle='#3a3f47';c.fillRect(0,0,Wl,Hl)}
+  if(!NMt)return;
+  const inn=t,out=NM_T-t;
+  const a1=eoc(inn/.55),a2=eoc((inn-.18)/.55),tx=clamp((inn-.45)/.4),b1=1-eoc((out)/.45*1+0)*0;
+  const o1=eoc(clamp(out/.5)),  /* sortie : 1 -> 0 */
+        p1=Math.min(a1,o1),p2=Math.min(a2,eoc(clamp((out-.1)/.5))),pt=Math.min(tx,clamp(out/.3));
+  const x=(port?50:90),yb=Hl-(port?330:200)*1,fs=64*k,ph=fs*1.55,rs=34*k,rh=rs*1.9,sk=ph*.25;
+  c.font=`italic ${fs}px 'MontXBI'`;const nw=c.measureText(NMt).width+70*k;
+  c.font=`${rs}px 'RobBold'`;const rw=c.measureText(RL).width+64*k;
+  c.save();
+  /* plaque verte (nom) */
+  c.save();c.beginPath();c.rect(x-60,yb-20,(nw+sk+80)*p1,ph+40);c.clip();
+  c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;
+  c.fillStyle=AN_G;c.beginPath();c.moveTo(x+sk,yb);c.lineTo(x+nw+sk,yb);c.lineTo(x+nw,yb+ph);c.lineTo(x,yb+ph);c.closePath();c.fill();c.restore();
+  /* plaque marine (fonction), légèrement décalée sous la verte */
+  c.save();c.beginPath();c.rect(x-60,yb+ph-4,(rw+sk+100)*p2,rh+20);c.clip();
+  const x2=x+34*k,y2=yb+ph-2;c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;
+  c.fillStyle=AN_N;c.beginPath();c.moveTo(x2+sk*.7,y2);c.lineTo(x2+rw+sk*.7,y2);c.lineTo(x2+rw,y2+rh);c.lineTo(x2,y2+rh);c.closePath();c.fill();
+  c.shadowColor='transparent';c.fillStyle='#fff';c.fillRect(x2+sk*.7,y2,rw,4*k);c.restore();
+  /* textes */
+  c.textBaseline='middle';c.textAlign='left';
+  c.globalAlpha=pt;c.fillStyle=AN_N;c.font=`italic ${fs}px 'MontXBI'`;c.fillText(NMt,x+sk+34*k+(1-pt)*-30,yb+ph/2+3);
+  c.fillStyle='#fff';c.font=`${rs}px 'RobBold'`;c.fillText(RL,x2+sk*.7+32*k+(1-pt)*-30,y2+rh/2+3);
+  c.restore();
+}
+function nmInit(){S.nm=Object.assign({sel:0,bg:false,list:[{n:'Patrick Léal',r:'Journaliste au Télégramme'},{n:'Pierre Jubré',r:'Journaliste au Télégramme'}]},S.nm||{})}
+function nmFill(){const L=S.nm.list;if(S.nm.sel>=L.length)S.nm.sel=Math.max(0,L.length-1);
+  $('nmSel').innerHTML=L.map((p,i)=>`<option value="${i}">${String(p.n||'(vide)').replace(/</g,'&lt;')}</option>`).join('');$('nmSel').value=S.nm.sel;
+  const p=nmCur(S);$('nmName').value=p.n;$('nmRole').value=p.r;$('nmBg').checked=S.nm.bg===true;$('nmDel').disabled=L.length<2}
+function nmBind(){
+  $('nmSel').onchange=e=>{S.nm.sel=+e.target.value;save();nmFill();refresh()};
+  $('nmName').oninput=e=>{nmCur(S).n=e.target.value;save();const o=$('nmSel').options[S.nm.sel];if(o)o.textContent=e.target.value||'(vide)';refresh()};
+  $('nmRole').oninput=e=>{nmCur(S).r=e.target.value;save();refresh()};
+  $('nmBg').onchange=e=>{S.nm.bg=e.target.checked;save();refresh()};
+  $('nmAdd').onclick=()=>{S.nm.list.push({n:'Prénom Nom',r:'Journaliste au Télégramme'});S.nm.sel=S.nm.list.length-1;save();nmFill();refresh()};
+  $('nmDel').onclick=()=>{if(S.nm.list.length<2)return;S.nm.list.splice(S.nm.sel,1);S.nm.sel=0;save();nmFill();refresh()}}
 
-anInit();anBind();
+anInit();anBind();nmInit();nmBind();
 /* ============ pictos personnels (SVG) ============ */
 const MI={};
 function myIcon(key){let m=MI[key];const u=S.ui&&S.ui[key];if(!u)return null;
