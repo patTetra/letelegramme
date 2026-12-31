@@ -1986,8 +1986,8 @@ function drawNom(c,Wl,Hl,t,S){
   c.save();c.globalAlpha=vis;
   /* texte */
   c.save();c.translate(px,py);c.scale(.7+.3*tin,.7+.3*tin);c.translate(-px,-py);c.globalAlpha=vis*clamp(t/.25);
-  c.font=`italic ${fs}px 'MontXBI'`;const tw=c.measureText(NMt).width;
-  nmWords(c,NMt,px,py,fs,`italic ${fs}px 'MontXBI'`,NAVY,'#fff',fs*.2,'center',.16);
+  c.font=`${fs}px 'MontXBI'`;const tw=c.measureText(NMt).width;
+  nmWords(c,NMt,px,py,fs,`${fs}px 'MontXBI'`,NAVY,'#fff',fs*.2,'center',.2);
   c.restore();
   let th=fs;
   if(RL){c.save();c.globalAlpha=vis*rl;nmWords(c,RL,px,py+fs*.78,rs,`${rs}px 'RobBold'`,NAVY,'#fff',rs*.28,'center');c.restore();th=fs+rs*1.6}
