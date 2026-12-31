@@ -137,7 +137,7 @@ body.story.sbprev .sbedit{display:none}
 <div id="app">
 <div id="panel">
   <h1>En Watture<small>Storyboard · notes · incrustations vidéo</small></h1>
-  <div class="tabs"><button class="tab" data-mode="cnm" style="flex:1 1 100%">Nom de la voiture</button><button class="tab" data-mode="ep" style="flex:1 1 100%">Intro d'épreuve</button><button class="tab" data-mode="bdg" style="flex:1 1 100%">Badge</button><button class="tab" data-mode="btn" style="flex:1 1 100%">Boutons (Boostez / Abonnez-vous)</button><button class="tab" data-mode="chr" style="flex:1 1 100%">Chrono</button><button class="tab" data-mode="logo" style="flex:1 1 100%">Logo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
+  <div class="tabs"><button class="tab" data-mode="thm" style="flex:1 1 100%">Miniature YouTube</button><button class="tab" data-mode="cnm" style="flex:1 1 100%">Nom de la voiture</button><button class="tab" data-mode="ep" style="flex:1 1 100%">Intro d'épreuve</button><button class="tab" data-mode="bdg" style="flex:1 1 100%">Badge</button><button class="tab" data-mode="btn" style="flex:1 1 100%">Boutons (Boostez / Abonnez-vous)</button><button class="tab" data-mode="chr" style="flex:1 1 100%">Chrono</button><button class="tab" data-mode="logo" style="flex:1 1 100%">Logo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
 
   <div id="pBandeau">
     <h2>Épreuve</h2>
@@ -309,6 +309,22 @@ body.story.sbprev .sbedit{display:none}
     <label>Dynamisme des entrées</label><select class="dynSel"><option value="0">Calme</option><option value="1">Normal</option><option value="2">Punchy (rapide, rebond, petite rotation)</option></select>
     <label>Durée : <b id="cnDv"></b></label><input type="range" id="cnDur" min="3" max="8" step="0.5">
     <label class="chk"><input type="checkbox" id="cnBg"> Fond gris pour l'aperçu (décoché : transparent)</label>
+  </div>
+  <div id="pTh" style="display:none">
+    <h2>Miniature YouTube</h2>
+    <div class="hint">Image fixe 1280 × 720 : photo de fond, logo « En Watture », nom de la voiture et texte d'accroche. Le modèle et la version sont ceux de « Présentation de la voiture » : <b id="thModelInfo"></b>.</div>
+    <button class="btn2" id="thPhotoBtn" style="margin-top:0">Importer la photo de fond…</button><input type="file" id="thPhoto" accept="image/*" hidden>
+    <button class="btn2" id="thPhotoReset">Revenir à la photo de la présentation</button>
+    <label>Zoom : <b id="thZv"></b></label><input type="range" id="thZoom" min="100" max="250" step="1">
+    <label>Cadrage horizontal</label><input type="range" id="thOx" min="-50" max="50" step="1">
+    <label>Cadrage vertical</label><input type="range" id="thOy" min="-50" max="50" step="1">
+    <label>Texte d'accroche, ligne 1 (blanc)</label><input type="text" id="thL1" maxlength="28">
+    <label>Texte d'accroche, ligne 2 (vert)</label><input type="text" id="thL2" maxlength="28">
+    <label class="chk"><input type="checkbox" id="thNoteOn"> Afficher une note en bas à droite</label>
+    <label>Note (sur 5)</label><input type="text" id="thNote" maxlength="4" inputmode="decimal">
+    <button class="btn2" id="thPng">Télécharger la miniature (PNG)</button>
+    <button class="btn2" id="thJpg">Télécharger la miniature (JPG, plus léger)</button>
+    <div class="hint">YouTube accepte les images de moins de 2 Mo : utilise le JPG si le PNG est trop lourd.</div>
   </div>
   <div id="pTraj" style="display:none"></div>
   <div id="pStyle">
@@ -870,7 +886,7 @@ function drawFin(c,t,S){
 }
 
 /* ============ rendu ============ */
-function duration(S){return S.mode==='cnm'?cnDur(S):S.mode==='ep'?eiDur(S):S.mode==='bdg'?bdDur(S):S.mode==='btn'?btDur(S):S.mode==='chr'?chDur(S):S.mode==='logo'?lgDur(S):S.mode==='nom'?nmDur():S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
+function duration(S){return S.mode==='thm'?3:S.mode==='cnm'?cnDur(S):S.mode==='ep'?eiDur(S):S.mode==='bdg'?bdDur(S):S.mode==='btn'?btDur(S):S.mode==='chr'?chDur(S):S.mode==='logo'?lgDur(S):S.mode==='nom'?nmDur():S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
 function tgLogo(c,Wl,Hl,t,S){
   if(!S.tgOn)return;
   const T=duration(S),p=eb((t-.25)/.5,1.8),q=1-clamp((t-(T-.3))/.3);
@@ -886,8 +902,8 @@ function draw(cv,W,H,t,S){
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
   const k=W>H?W/1920:W/1180;c.scale(k,k);
   const th=themeOf(S),Wl=W/k,Hl=H/k;
-  if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='cnm')drawCarName(c,Wl,Hl,t,S);else if(S.mode==='ep')drawEpIntro(c,Wl,Hl,t,S);else if(S.mode==='bdg')drawBadge(c,Wl,Hl,t,S);else if(S.mode==='btn')drawButtons(c,Wl,Hl,t,S);else if(S.mode==='chr')drawChrono(c,Wl,Hl,t,S);else if(S.mode==='logo')drawLogoScr(c,Wl,Hl,t,S,th);else if(S.mode==='nom')drawNom(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
-  if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann'&&S.mode!=='nom'&&S.mode!=='logo'&&S.mode!=='chr'&&S.mode!=='ep'&&S.mode!=='cnm'&&S.mode!=='bdg'&&S.mode!=='btn')tgLogo(c,Wl,Hl,t,S);
+  if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='thm')drawThumb(c,Wl,Hl,t,S);else if(S.mode==='cnm')drawCarName(c,Wl,Hl,t,S);else if(S.mode==='ep')drawEpIntro(c,Wl,Hl,t,S);else if(S.mode==='bdg')drawBadge(c,Wl,Hl,t,S);else if(S.mode==='btn')drawButtons(c,Wl,Hl,t,S);else if(S.mode==='chr')drawChrono(c,Wl,Hl,t,S);else if(S.mode==='logo')drawLogoScr(c,Wl,Hl,t,S,th);else if(S.mode==='nom')drawNom(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
+  if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann'&&S.mode!=='nom'&&S.mode!=='logo'&&S.mode!=='chr'&&S.mode!=='ep'&&S.mode!=='cnm'&&S.mode!=='thm'&&S.mode!=='bdg'&&S.mode!=='btn')tgLogo(c,Wl,Hl,t,S);
 }
 
 /* ============ état et interface ============ */
@@ -904,7 +920,7 @@ function snap(){const o={...S};o.note=clamp(+S.note||0,0,5);o.items=S.items.map(
 
 let t=0,playing=true,last=performance.now();
 const cv=$('cv');
-function size(){let[w,h]=S.fmt.split('x').map(Number);if((S.mode==='generique'||S.mode==='fin')&&h>w){w=1920;h=1080}return[w,h]}
+function size(){let[w,h]=S.fmt.split('x').map(Number);if(S.mode==='thm')return[1280,720];if((S.mode==='generique'||S.mode==='fin')&&h>w){w=1920;h=1080}return[w,h]}
 function setPreview(){const[w,h]=size();$('stage').classList.toggle('portrait',h>w);cv.width=h>w?540:960;cv.height=h>w?960:540}
 function refresh(){if(S.mode==='story'||S.mode==='traj')return;draw(cv,cv.width,cv.height,t,snap());const T=duration(snap());$('tl').textContent=t.toFixed(1)+' / '+T.toFixed(1)+' s';$('scrub').value=Math.round(t/T*1000)}
 function frame(now){const dt=(now-last)/1000;last=now;if(playing){t+=dt;const T=duration(snap());if(t>T+.8)t=0;refresh()}requestAnimationFrame(frame)}
@@ -913,7 +929,7 @@ function info(){const T=duration(snap());$('expInfo').textContent=`Durée : ${T.
 function buildUI(){
   sbInit();icoOpts();epList();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
-  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pTr').style.display=S.mode==='trans'?'':'none';$('pAnn').style.display=S.mode==='ann'?'':'none';$('pNom').style.display=S.mode==='nom'?'':'none';$('pLogo').style.display=S.mode==='logo'?'':'none';$('pChr').style.display=S.mode==='chr'?'':'none';$('pEp').style.display=S.mode==='ep'?'':'none';$('pCn').style.display=S.mode==='cnm'?'':'none';$('pBd').style.display=S.mode==='bdg'?'':'none';$('pBt').style.display=S.mode==='btn'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo'||S.mode==='chr'||S.mode==='ep'||S.mode==='cnm'||S.mode==='bdg'||S.mode==='btn')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo'||S.mode==='chr'||S.mode==='ep'||S.mode==='cnm'||S.mode==='bdg'||S.mode==='btn')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
+  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pTr').style.display=S.mode==='trans'?'':'none';$('pAnn').style.display=S.mode==='ann'?'':'none';$('pNom').style.display=S.mode==='nom'?'':'none';$('pLogo').style.display=S.mode==='logo'?'':'none';$('pChr').style.display=S.mode==='chr'?'':'none';$('pEp').style.display=S.mode==='ep'?'':'none';$('pCn').style.display=S.mode==='cnm'?'':'none';$('pTh').style.display=S.mode==='thm'?'':'none';$('pBd').style.display=S.mode==='bdg'?'':'none';$('pBt').style.display=S.mode==='btn'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj'||S.mode==='thm')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo'||S.mode==='chr'||S.mode==='ep'||S.mode==='cnm'||S.mode==='thm'||S.mode==='bdg'||S.mode==='btn')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo'||S.mode==='chr'||S.mode==='ep'||S.mode==='cnm'||S.mode==='thm'||S.mode==='bdg'||S.mode==='btn')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
   $('num').value=S.num;$('name').value=S.name;$('icon').value=S.icon;$('note').value=S.note;$('noteR').value=S.note;$('noteTxt').textContent=fmt(+S.note,true);
   document.querySelectorAll('#pos button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.pos));
   $('ftitle').value=S.title;$('autoFinal').checked=S.autoFinal;$('finalNote').value=S.autoFinal?avg():S.finalNote;$('finalNote').disabled=S.autoFinal;
@@ -928,7 +944,7 @@ function buildUI(){
   labels();info();setPreview();
   if(S.mode==='story'){sbPanel();sbRender()}else sbView();
   TJ.show(S.mode==='traj');
-  if(S.mode==='pres')presFill();if(S.mode==='trans'||S.mode==='ann')anFill();if(S.mode==='nom')nmFill();if(S.mode==='logo')lgFill();if(S.mode==='chr')chFill();if(S.mode==='ep')eiFill();if(S.mode==='cnm')cnFill();if(S.mode==='bdg')bdFill();if(S.mode==='btn')btFill();
+  if(S.mode==='pres')presFill();if(S.mode==='trans'||S.mode==='ann')anFill();if(S.mode==='nom')nmFill();if(S.mode==='logo')lgFill();if(S.mode==='chr')chFill();if(S.mode==='ep')eiFill();if(S.mode==='cnm')cnFill();if(S.mode==='thm')thFill();if(S.mode==='bdg')bdFill();if(S.mode==='btn')btFill();
 }
 function labels(){const g=S.mode==='generique',y=g&&S.gOut==='yellow';$('expMov').textContent=y?'⬇ Exporter la vidéo MP4 (avec musique)':g?'⬇ Exporter en MOV ProRes 4444 (transparent, avec musique)':'⬇ Exporter en MOV ProRes 4444 (transparent)';$('exp').textContent=y?'Séquence PNG (ZIP)':'Séquence PNG transparente (ZIP)'}
 function tgTxt(){$('tgSt').textContent=Math.round(S.tgS/1.2)+' %';$('tgXt').textContent=Math.round(S.tgX)+' %';$('tgYt').textContent=Math.round(S.tgY)+' %'}
@@ -1030,7 +1046,7 @@ function makeZip(files){
   parts.push(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cds),u32(off),u16(0));
   return new Blob(parts,{type:'application/zip'});
 }
-const baseOf=st=>st.mode==='cnm'?'nom-voiture-'+slug(((st.pr||{}).model)||'voiture')+'-en-watture':st.mode==='ep'?'intro-epreuve-'+(((st.ei||{}).sel|0)+1)+'-'+slug(((st.items||[])[(st.ei||{}).sel|0]||[''])[0])+'-en-watture':st.mode==='bdg'?'badge-'+slug(bdInfo(st).txt)+'-en-watture':st.mode==='btn'?'boutons-boostez-abonnez-vous-en-watture':st.mode==='chr'?'chrono-'+slug((st.ch||{}).label||'')+'-en-watture':st.mode==='logo'?'logo-en-watture':st.mode==='nom'?'nom-'+slug((nmCur(st)||{}).n||'')+'-en-watture':st.mode==='trans'?'transition-en-watture':st.mode==='ann'?'annonce-des-epreuves':st.mode==='pres'?'presentation-'+slug(st.pr&&st.pr.model||st.title):st.mode==='fin'?'ecran-de-fin':st.mode==='generique'?'generique-en-watture':st.mode==='bandeau'?`epreuve${st.num?'-'+st.num:''}-${slug(st.name)}`:`note-finale-${slug(st.title)}`;
+const baseOf=st=>st.mode==='thm'?'miniature-'+slug(((st.pr||{}).model)||'voiture')+'-en-watture':st.mode==='cnm'?'nom-voiture-'+slug(((st.pr||{}).model)||'voiture')+'-en-watture':st.mode==='ep'?'intro-epreuve-'+(((st.ei||{}).sel|0)+1)+'-'+slug(((st.items||[])[(st.ei||{}).sel|0]||[''])[0])+'-en-watture':st.mode==='bdg'?'badge-'+slug(bdInfo(st).txt)+'-en-watture':st.mode==='btn'?'boutons-boostez-abonnez-vous-en-watture':st.mode==='chr'?'chrono-'+slug((st.ch||{}).label||'')+'-en-watture':st.mode==='logo'?'logo-en-watture':st.mode==='nom'?'nom-'+slug((nmCur(st)||{}).n||'')+'-en-watture':st.mode==='trans'?'transition-en-watture':st.mode==='ann'?'annonce-des-epreuves':st.mode==='pres'?'presentation-'+slug(st.pr&&st.pr.model||st.title):st.mode==='fin'?'ecran-de-fin':st.mode==='generique'?'generique-en-watture':st.mode==='bandeau'?`epreuve${st.num?'-'+st.num:''}-${slug(st.name)}`:`note-finale-${slug(st.title)}`;
 const nFrames=(st,fps)=>st.mode==='generique'?Math.round(duration(st)*fps):Math.ceil(duration(st)*fps)+2;
 const slug=s=>(s||'note').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'note';
 let dlUrl=null;
@@ -2407,8 +2423,49 @@ function cnBind(){const on=e=>{const id=e.target.id,E=S.cn;
   $('pCn').addEventListener('input',on);$('pCn').addEventListener('change',on);
   const cv=$('cv');let drag=false;const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),G=CN_G,px=(e.clientX-r.left)/r.width*G.Wl,py=(e.clientY-r.top)/r.height*G.Hl,fx=Math.max(1,G.Wl-2*G.m-G.bw),fy=Math.max(1,G.Hl-2*G.my-G.bh);S.cn.x=clamp((px-G.bw/2-G.m)/fx);S.cn.y=clamp((py-G.bh/2-G.my)/fy);S.cn.pos='';save();cnFill();refresh()};
   cv.addEventListener('pointerdown',e=>{if(S.mode!=='cnm')return;drag=true;cv.setPointerCapture(e.pointerId);mv(e)});cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointercancel',()=>{drag=false})}
+/* ---- miniature YouTube 1280×720 (image fixe) ---- */
+let TH_IM=null;
+function thImg(){const src=S.th&&S.th.photo;if(!src)return (typeof presImg==='function')?presImg():null;let m=TH_IM;if(!m||m.src!==src){m=TH_IM={src,img:new Image(),ok:false};m.img.onload=()=>{m.ok=true;refresh()};m.img.src=src}return m.ok?m.img:null}
+function drawThumb(c,Wl,Hl,t,S){
+  const E=S.th,P=S.pr||{},NAV='#132843';
+  const im=thImg();
+  if(im){const z=(E.zoom||100)/100,sc=Math.max(Wl/im.width,Hl/im.height)*z,w=im.width*sc,h=im.height*sc,mx=(w-Wl)/2,my=(h-Hl)/2;
+    c.drawImage(im,(Wl-w)/2-clamp((E.ox||0)/100*Wl,-mx,mx),(Hl-h)/2-clamp((E.oy||0)/100*Hl,-my,my),w,h)}
+  else{c.fillStyle='#0c1426';c.fillRect(0,0,Wl,Hl)}
+  let g=c.createLinearGradient(0,0,Wl*.72,0);g.addColorStop(0,'rgba(8,16,34,.88)');g.addColorStop(1,'rgba(8,16,34,0)');c.fillStyle=g;c.fillRect(0,0,Wl,Hl);
+  g=c.createLinearGradient(0,Hl*.5,0,Hl);g.addColorStop(0,'rgba(8,16,34,0)');g.addColorStop(1,'rgba(8,16,34,.7)');c.fillStyle=g;c.fillRect(0,Hl*.5,Wl,Hl*.5);
+  logoReal(c,90+300,56,600,99,S);
+  const model=String(P.model||'').trim(),ver=String(P.ver||'').trim(),l1=String(E.l1||'').trim().toUpperCase(),l2=String(E.l2||'').trim().toUpperCase();
+  const hasHook=!!(l1||l2),M=90,B=80,maxW=1240;
+  const plate=(x,y,w,h,s,col)=>{c.beginPath();c.moveTo(x+2*s,y);c.lineTo(x+w+2*s,y);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.closePath();c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=22;c.shadowOffsetY=7;c.fillStyle=col;c.fill();c.shadowColor='transparent';c.shadowOffsetY=0};
+  let yb=Hl-B;
+  if(ver){const vf=48,vh=vf*1.9,vw=(c.font=`700 ${vf}px 'RobBold'`,c.measureText(ver).width)+vf*1.4,sk=vh*.2;yb-=vh;plate(M,yb,vw,vh,sk,AN_N);nmWords(c,ver,M+sk+vw/2,yb+vh/2+vf*.04,vf,`700 ${vf}px 'RobBold'`,'#fff','#fff',0,'center',0);yb+=4}
+  if(model){let fs=hasHook?112:160;c.font=`${fs}px 'MontXBI'`;while(c.measureText(model).width+fs*1.5>maxW&&fs>50){fs-=4;c.font=`${fs}px 'MontXBI'`}
+    const tw=c.measureText(model).width,ph=fs*1.5,pw=tw+fs*.9,sk=ph*.2;yb-=ph;plate(M,yb,pw,ph,sk,AN_G);nmWords(c,model,M+sk+pw/2,yb+ph/2+fs*.03,fs,`${fs}px 'MontXBI'`,NAV,'#fff',0,'center',.2);yb-=26}
+  if(hasHook){let fh=hasHook&&l1&&l2?150:175;const ft=()=>`italic ${fh}px 'MontBlack'`;c.font=ft();while(Math.max(c.measureText(l1).width,c.measureText(l2).width)>maxW&&fh>60){fh-=4;c.font=ft()}
+    c.textAlign='left';c.textBaseline='alphabetic';c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=24;c.shadowOffsetY=5;c.font=ft();
+    if(l2){c.fillStyle=AN_G;c.fillText(l2,M,yb);yb-=fh*.98}
+    if(l1){c.fillStyle='#fff';c.fillText(l1,M,yb)}
+    c.shadowColor='transparent';c.shadowOffsetY=0}
+  if(E.noteOn&&String(E.note||'').trim()){const sz=250,x=Wl-90-sz,y=Hl-80-sz;anRR(c,x,y,sz,sz,sz*.18);c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=26;c.shadowOffsetY=8;c.fillStyle=AN_G;c.fill();c.shadowColor='transparent';c.shadowOffsetY=0;
+    let nf=130;const nt=String(E.note).trim();c.font=`${nf}px 'MontXBI'`;while(c.measureText(nt).width>sz-50&&nf>50){nf-=4;c.font=`${nf}px 'MontXBI'`}
+    nmWords(c,nt,x+sz/2,y+sz*.44,nf,`${nf}px 'MontXBI'`,NAV,'#fff',0,'center',.2);
+    nmWords(c,'SUR 5',x+sz/2,y+sz*.82,44,"700 44px 'RobBold'",NAV,'#fff',0,'center',0)}
+}
+function thInit(){S.th=Object.assign({photo:'',zoom:100,ox:0,oy:0,l1:'',l2:'',noteOn:false,note:''},S.th||{})}
+function thFill(){const E=S.th;$('thL1').value=E.l1;$('thL2').value=E.l2;$('thNoteOn').checked=E.noteOn===true;$('thNote').value=E.note;$('thZoom').value=E.zoom;$('thOx').value=E.ox;$('thOy').value=E.oy;$('thZv').textContent=E.zoom+' %';$('thModelInfo').textContent=((S.pr&&S.pr.model)||'(vide)')+((S.pr&&S.pr.ver)?' · '+S.pr.ver:'')}
+function thBind(){const on=e=>{const id=e.target.id,E=S.th;
+    if(id==='thL1')E.l1=e.target.value;else if(id==='thL2')E.l2=e.target.value;else if(id==='thNoteOn')E.noteOn=e.target.checked;else if(id==='thNote')E.note=e.target.value;else if(id==='thZoom')E.zoom=+e.target.value;else if(id==='thOx')E.ox=+e.target.value;else if(id==='thOy')E.oy=+e.target.value;else return;
+    save();if(id==='thZoom')$('thZv').textContent=E.zoom+' %';refresh()};
+  $('pTh').addEventListener('input',on);$('pTh').addEventListener('change',on);
+  $('thPhotoBtn').onclick=()=>$('thPhoto').click();
+  $('thPhoto').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),cv2=document.createElement('canvas');cv2.width=Math.round(im.width*k);cv2.height=Math.round(im.height*k);cv2.getContext('2d').drawImage(im,0,0,cv2.width,cv2.height);
+      try{S.th.photo=cv2.toDataURL('image/jpeg',.86);S.th.zoom=100;S.th.ox=0;S.th.oy=0;save();thFill();refresh()}catch(err){}};im.src=r.result};r.readAsDataURL(f)};
+  $('thPhotoReset').onclick=()=>{S.th.photo='';save();refresh()};
+  const out=(type,ext)=>{const off=document.createElement('canvas');off.width=1280;off.height=720;const st=snap();draw(off,1280,720,0,st);off.toBlob(b=>dl(b,'miniature-'+slug((st.pr&&st.pr.model)||'voiture')+'-en-watture.'+ext),type,.93)};
+  $('thPng').onclick=()=>out('image/png','png');$('thJpg').onclick=()=>out('image/jpeg','jpg')}
 
-anInit();anBind();nmInit();nmBind();lgInit();lgBind();chInit();chBind();eiInit();eiBind();cnInit();cnBind();bdInit();bdBind();btInit();btBind();anFill();
+anInit();anBind();nmInit();nmBind();lgInit();lgBind();chInit();chBind();eiInit();eiBind();cnInit();cnBind();thInit();thBind();bdInit();bdBind();btInit();btBind();anFill();
 /* ============ pictos personnels (SVG) ============ */
 const MI={};
 function myIcon(key){let m=MI[key];const u=S.ui&&S.ui[key];if(!u)return null;
