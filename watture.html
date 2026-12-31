@@ -1983,7 +1983,7 @@ function drawNom(c,Wl,Hl,t,S){
   if(S.nm.bg===true){c.fillStyle='#8a9099';c.fillRect(0,0,Wl,Hl)}
   if(!NMt)return;
   const out=NM_T-t,vis=clamp(out/.4),tin=eob(t/.45),draw=eoc((t-.3)/.7),rl=clamp((t-.55)/.3);
-  const px=P.x*Wl,py=P.y*Hl,fs=112*k,rs=50*k,NAVY='#132843',PL=S.nm.pl!==false;
+  const px=P.x*Wl,py=P.y*Hl,fs=112*k,rs=66*k,NAVY='#132843',PL=S.nm.pl!==false;
   c.save();c.globalAlpha=vis;
   c.font=`${fs}px 'MontXBI'`;const tw=c.measureText(NMt).width;
   c.font=`${rs}px 'RobBold'`;const rtw=RL?c.measureText(RL).width:0;
@@ -2006,9 +2006,9 @@ function drawNom(c,Wl,Hl,t,S){
   const cy=PL?top+th/2:py+(RL?fs*.35:0);
   /* flèche : part du bord du texte tourné vers la personne, courbe, pointe à la fin */
   const ar=P.a*Math.PI/180,dx=Math.cos(ar),dy=Math.sin(ar),len=P.l*Wl*(port?1.7:1),gap=fs*.35;
-  const hw=Math.max(PL?pw/2+sk:tw/2,PL&&RL?rw/2:0)+gap,hh=th/2+gap*.2;
+  const hw=Math.max(PL?pw/2+sk:tw/2,PL&&RL?rw/2+rh*.2:0)+gap*.6,hh=th/2+gap*.6;
   /* point de départ sur l'ellipse englobante du texte */
-  const sx=px+dx*hw,sy=cy+dy*hh;
+  const tt=1/Math.max(Math.abs(dx)/hw,Math.abs(dy)/hh,1e-6),sx=px+dx*tt,sy=cy+dy*tt;
   const ex=sx+dx*len,ey=sy+dy*len,mx=(sx+ex)/2-dy*P.c*len,my=(sy+ey)/2+dx*P.c*len;
   const N=40,pts=[];for(let i=0;i<=N;i++){const u=i/N,a=(1-u)*(1-u),b=2*(1-u)*u,d=u*u;pts.push([a*sx+b*mx+d*ex,a*sy+b*my+d*ey])}
   const upto=Math.max(1,Math.round(N*draw));
