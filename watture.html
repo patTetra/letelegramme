@@ -2241,7 +2241,8 @@ function drawEpIntro(c,Wl,Hl,t,S){
   const ox=m+clamp(+E.x)*Math.max(0,Wl-2*m-bw),oy=my+clamp(+E.y)*Math.max(0,Hl-2*my-bh);
   let tx,ty,px,pyN;
   if(port){tx=ox;ty=oy;px=ox;pyN=oy+ts+gap}else{tx=ox;ty=oy+(bh-ts)/2;px=ox+ts+gap;pyN=oy+(bh-blockH)/2}
-  c.save();c.globalAlpha=out;c.translate(-ex*ex*180,0);
+  if(ex>=1)return;
+  c.save();c.globalAlpha=out;c.translate(-ex*ex*(ox+bw+160),0); /* sort complètement par la gauche, sans rester coincé au milieu */
   /* pastille (picto) */
   const pe=eobk((t-.05)*f/.5,DY.o);if(pe>0){c.save();c.globalAlpha=out*clamp((t-.05)*f/.15);c.translate(tx+ts/2,ty+ts/2);c.rotate((1-pe)*-DY.r*1.6);const sc=.4+.6*pe;c.scale(sc,sc);c.translate(-ts/2,-ts/2);
     anRR(c,0,0,ts,ts,ts*.2);c.fillStyle=AN_G;c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=22;c.shadowOffsetY=8;c.fill();c.shadowColor='transparent';
