@@ -2041,29 +2041,26 @@ function nmFill(){const L=S.nm.list;if(S.nm.sel>=L.length)S.nm.sel=Math.max(0,L.
   $('nmSel').innerHTML=L.map((p,i)=>`<option value="${i}">${String(p.n||'(vide)').replace(/</g,'&lt;')}</option>`).join('');$('nmSel').value=S.nm.sel;
   const p=nmCur(S);$('nmName').value=p.n;$('nmRole').value=p.r;$('nmBg').checked=S.nm.bg===true;$('nmPl').checked=S.nm.pl!==false;$('nmLink').checked=S.nm.link!==false;$('nmSr').checked=p.sr!==false;$('nmDel').disabled=L.length<2;
   for(const id in NM_SL){const[k,m]=NM_SL[id];$(id).value=p[k]*m}}
-/* réglages liés : un changement sur un nom est répercuté sur les autres (taille, longueur, flèche : même valeur ; position, angle, courbure : même écart, en miroir si les flèches pointent en sens contraire) */
+/* réglages liés : tous les réglages de la personne en cours (position, flèche, taille, plaques) sont copiés à l'identique sur les autres ; seuls le nom et la fonction restent propres à chacun */
 function nmLinked(){return S.nm.link!==false&&S.nm.list.length>1}
-function nmSync(src,k,d){if(!nmLinked())return;const cs=Math.cos(src.a*Math.PI/180);
-  S.nm.list.forEach((q,i)=>{if(q===src)return;nmFix(q,i);
-    if(k==='l'||k==='s'||k==='sr'){q[k]=src[k]}
-    else if(k==='x'||k==='y'){q[k]=clamp(q[k]+d)}
-    else if(k==='a'||k==='c'){const sg=(cs*Math.cos(q.a*Math.PI/180)<0)?-1:1;q[k]=k==='a'?(q.a+sg*d+720)%360:q.c+sg*d}})}
+function nmSync(src){if(!nmLinked())return;
+  S.nm.list.forEach((q,i)=>{if(q===src)return;nmFix(q,i);for(const k of['x','y','a','c','l','s','sr'])q[k]=src[k]})}
 function nmBind(){
-  $('nmLink').onchange=e=>{S.nm.link=e.target.checked;save()};
-  $('nmSel').onchange=e=>{S.nm.sel=+e.target.value;save();nmFill();refresh()};
+  $('nmLink').onchange=e=>{S.nm.link=e.target.checked;if(S.nm.link)nmSync(nmCur(S));save();refresh()};
+  $('nmSel').onchange=e=>{nmSync(nmCur(S));S.nm.sel=+e.target.value;save();nmFill();refresh()};
   $('nmName').oninput=e=>{nmCur(S).n=e.target.value;save();const o=$('nmSel').options[S.nm.sel];if(o)o.textContent=e.target.value||'(vide)';refresh()};
   $('nmRole').oninput=e=>{nmCur(S).r=e.target.value;save();refresh()};
   $('nmPl').onchange=e=>{S.nm.pl=e.target.checked;save();refresh()};
-  $('nmSr').onchange=e=>{const p=nmCur(S);p.sr=e.target.checked;nmSync(p,'sr',0);save();refresh()};
+  $('nmSr').onchange=e=>{const p=nmCur(S);p.sr=e.target.checked;nmSync(p);save();refresh()};
   $('nmBg').onchange=e=>{S.nm.bg=e.target.checked;save();refresh()};
-  for(const id in NM_SL){$(id).oninput=e=>{const[k,m]=NM_SL[id],p=nmCur(S),o=p[k];let v=+e.target.value/m;if(k==='a'){let d=v-o;if(d>180)d-=360;if(d<-180)d+=360;p[k]=v;nmSync(p,k,d)}else{p[k]=v;nmSync(p,k,v-o)}save();refresh()}}
-  $('nmFlip').onclick=()=>{const p=nmCur(S);(nmLinked()?S.nm.list:[p]).forEach((q,i)=>{nmFix(q,i);q.a=(180-q.a+360)%360;q.c=-q.c});save();nmFill();refresh()};
+  for(const id in NM_SL){$(id).oninput=e=>{const[k,m]=NM_SL[id],p=nmCur(S),o=p[k];let v=+e.target.value/m;p[k]=v;nmSync(p);save();refresh()}}
+  $('nmFlip').onclick=()=>{const p=nmCur(S);p.a=(180-p.a+360)%360;p.c=-p.c;nmSync(p);save();nmFill();refresh()};
   $('nmAdd').onclick=()=>{S.nm.list.push(nmFix({n:'Prénom',r:'Journaliste au Télégramme',x:.5,y:.8},0));S.nm.sel=S.nm.list.length-1;save();nmFill();refresh()};
   $('nmDel').onclick=()=>{if(S.nm.list.length<2)return;S.nm.list.splice(S.nm.sel,1);S.nm.sel=0;save();nmFill();refresh()};
   /* glisser le nom directement sur l'aperçu */
   const cv=$('cv');let drag=false;
   cv.addEventListener('pointerdown',e=>{if(S.mode!=='nom')return;drag=true;cv.setPointerCapture(e.pointerId);mv(e)});
-  const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),p=nmCur(S);const nx=clamp((e.clientX-r.left)/r.width),ny=clamp((e.clientY-r.top)/r.height),dx=nx-p.x,dy=ny-p.y;p.x=nx;p.y=ny;nmSync(p,'x',dx);nmSync(p,'y',dy);save();nmFill();refresh()};
+  const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),p=nmCur(S);const nx=clamp((e.clientX-r.left)/r.width),ny=clamp((e.clientY-r.top)/r.height),dx=nx-p.x,dy=ny-p.y;p.x=nx;p.y=ny;nmSync(p);save();nmFill();refresh()};
   cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointercancel',()=>{drag=false})}
 /* ---- écran logo : le logo de la série arrive en grand, tient, puis disparaît ---- */
 function lgDur(S){return Math.max(2,Math.min(8,+(S.lg&&S.lg.dur)||3.5))}
