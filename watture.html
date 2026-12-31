@@ -1993,7 +1993,8 @@ function drawAnn(c,Wl,Hl,t,S){
     c.fillStyle='#fff';c.fillText(NM,Wl-mr+(1-q)*40,by+ts+fs+34);}
   c.restore();
 }
-function anInit(){if(S.dyn===undefined)S.dyn=2;S.tr=Object.assign({dur:1.4,dir:'lr',logo:false},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[]},S.an||{})}
+function anInit(){if(S.dyn===undefined)S.dyn=2;if(S.custom&&/^#ff[b-e]/i.test(S.custom)){S.custom='';save()}  /* ancien accent jaune enregistré : retour au vert de la charte */
+  S.tr=Object.assign({dur:1.4,dir:'lr',logo:false},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[]},S.an||{})}
 function anFill(){document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn));$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trLogo').checked=S.tr.logo===true;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
 function anBind(){
   document.querySelectorAll('.dynSel').forEach(e=>e.addEventListener('change',ev=>{S.dyn=+ev.target.value;save();anFill();refresh()}));
