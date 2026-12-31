@@ -137,7 +137,7 @@ body.story.sbprev .sbedit{display:none}
 <div id="app">
 <div id="panel">
   <h1>En Watture<small>Storyboard · notes · incrustations vidéo</small></h1>
-  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
+  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab" data-mode="logo" style="flex:1 1 100%">Logo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
 
   <div id="pBandeau">
     <h2>Épreuve</h2>
@@ -239,6 +239,12 @@ body.story.sbprev .sbedit{display:none}
     <button class="btn2" id="nmFlip">↔ Inverser le sens de la flèche (gauche / droite)</button>
     <div style="display:flex;gap:6px"><button class="btn2" id="nmAdd" style="flex:1">+ Ajouter une personne</button><button class="btn2" id="nmDel" style="flex:1">Supprimer</button></div>
     <label class="chk"><input type="checkbox" id="nmBg"> Fond gris pour l'aperçu (décoché : transparent)</label>
+  </div>
+  <div id="pLogo" style="display:none">
+    <h2>Logo</h2>
+    <div class="hint">Le logo « En Watture » arrive en grand, reste à l'écran, puis disparaît en s'agrandissant. Fond transparent à l'export. Le mot « Saison 3 » vient du réglage de l'onglet Générique.</div>
+    <label>Durée : <b id="lgDv"></b></label><input type="range" id="lgDur" min="2" max="8" step="0.5">
+    <label class="chk"><input type="checkbox" id="lgBg"> Fond gris pour l'aperçu (décoché : transparent)</label>
   </div>
   <div id="pTraj" style="display:none"></div>
   <div id="pStyle">
@@ -799,7 +805,7 @@ function drawFin(c,t,S){
 }
 
 /* ============ rendu ============ */
-function duration(S){return S.mode==='nom'?nmDur():S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
+function duration(S){return S.mode==='logo'?lgDur(S):S.mode==='nom'?nmDur():S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
 function tgLogo(c,Wl,Hl,t,S){
   if(!S.tgOn)return;
   const T=duration(S),p=eb((t-.25)/.5,1.8),q=1-clamp((t-(T-.3))/.3);
@@ -815,8 +821,8 @@ function draw(cv,W,H,t,S){
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
   const k=W>H?W/1920:W/1180;c.scale(k,k);
   const th=themeOf(S),Wl=W/k,Hl=H/k;
-  if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='nom')drawNom(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
-  if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann'&&S.mode!=='nom')tgLogo(c,Wl,Hl,t,S);
+  if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='logo')drawLogoScr(c,Wl,Hl,t,S,th);else if(S.mode==='nom')drawNom(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
+  if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann'&&S.mode!=='nom'&&S.mode!=='logo')tgLogo(c,Wl,Hl,t,S);
 }
 
 /* ============ état et interface ============ */
@@ -842,7 +848,7 @@ function info(){const T=duration(snap());$('expInfo').textContent=`Durée : ${T.
 function buildUI(){
   sbInit();icoOpts();epList();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
-  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pTr').style.display=S.mode==='trans'?'':'none';$('pAnn').style.display=S.mode==='ann'?'':'none';$('pNom').style.display=S.mode==='nom'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
+  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pTr').style.display=S.mode==='trans'?'':'none';$('pAnn').style.display=S.mode==='ann'?'':'none';$('pNom').style.display=S.mode==='nom'?'':'none';$('pLogo').style.display=S.mode==='logo'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
   $('num').value=S.num;$('name').value=S.name;$('icon').value=S.icon;$('note').value=S.note;$('noteR').value=S.note;$('noteTxt').textContent=fmt(+S.note,true);
   document.querySelectorAll('#pos button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.pos));
   $('ftitle').value=S.title;$('autoFinal').checked=S.autoFinal;$('finalNote').value=S.autoFinal?avg():S.finalNote;$('finalNote').disabled=S.autoFinal;
@@ -857,7 +863,7 @@ function buildUI(){
   labels();info();setPreview();
   if(S.mode==='story'){sbPanel();sbRender()}else sbView();
   TJ.show(S.mode==='traj');
-  if(S.mode==='pres')presFill();if(S.mode==='trans'||S.mode==='ann')anFill();if(S.mode==='nom')nmFill();
+  if(S.mode==='pres')presFill();if(S.mode==='trans'||S.mode==='ann')anFill();if(S.mode==='nom')nmFill();if(S.mode==='logo')lgFill();
 }
 function labels(){const g=S.mode==='generique',y=g&&S.gOut==='yellow';$('expMov').textContent=y?'⬇ Exporter la vidéo MP4 (avec musique)':g?'⬇ Exporter en MOV ProRes 4444 (transparent, avec musique)':'⬇ Exporter en MOV ProRes 4444 (transparent)';$('exp').textContent=y?'Séquence PNG (ZIP)':'Séquence PNG transparente (ZIP)'}
 function tgTxt(){$('tgSt').textContent=Math.round(S.tgS/1.2)+' %';$('tgXt').textContent=Math.round(S.tgX)+' %';$('tgYt').textContent=Math.round(S.tgY)+' %'}
@@ -959,7 +965,7 @@ function makeZip(files){
   parts.push(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cds),u32(off),u16(0));
   return new Blob(parts,{type:'application/zip'});
 }
-const baseOf=st=>st.mode==='nom'?'nom-'+slug((nmCur(st)||{}).n||'')+'-en-watture':st.mode==='trans'?'transition-en-watture':st.mode==='ann'?'annonce-des-epreuves':st.mode==='pres'?'presentation-'+slug(st.pr&&st.pr.model||st.title):st.mode==='fin'?'ecran-de-fin':st.mode==='generique'?'generique-en-watture':st.mode==='bandeau'?`epreuve${st.num?'-'+st.num:''}-${slug(st.name)}`:`note-finale-${slug(st.title)}`;
+const baseOf=st=>st.mode==='logo'?'logo-en-watture':st.mode==='nom'?'nom-'+slug((nmCur(st)||{}).n||'')+'-en-watture':st.mode==='trans'?'transition-en-watture':st.mode==='ann'?'annonce-des-epreuves':st.mode==='pres'?'presentation-'+slug(st.pr&&st.pr.model||st.title):st.mode==='fin'?'ecran-de-fin':st.mode==='generique'?'generique-en-watture':st.mode==='bandeau'?`epreuve${st.num?'-'+st.num:''}-${slug(st.name)}`:`note-finale-${slug(st.title)}`;
 const nFrames=(st,fps)=>st.mode==='generique'?Math.round(duration(st)*fps):Math.ceil(duration(st)*fps)+2;
 const slug=s=>(s||'note').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'note';
 let dlUrl=null;
@@ -2042,8 +2048,21 @@ function nmBind(){
   cv.addEventListener('pointerdown',e=>{if(S.mode!=='nom')return;drag=true;cv.setPointerCapture(e.pointerId);mv(e)});
   const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),p=nmCur(S);p.x=clamp((e.clientX-r.left)/r.width);p.y=clamp((e.clientY-r.top)/r.height);save();nmFill();refresh()};
   cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointercancel',()=>{drag=false})}
+/* ---- écran logo : le logo de la série arrive en grand, tient, puis disparaît ---- */
+function lgDur(S){return Math.max(2,Math.min(8,+(S.lg&&S.lg.dur)||3.5))}
+function drawLogoScr(c,Wl,Hl,t,S,th){
+  const T=lgDur(S),L=Wl>Hl,sc=L?2.35:Wl*.86/650;
+  if(S.lg.bg===true){c.fillStyle='#3a3f47';c.fillRect(0,0,Wl,Hl)}
+  const ex=clamp((t-(T-.55))/.55),pe=eob(t/.7),fade=(1-eio(ex))*clamp(t/.2),zo=(.35+.65*pe)*(1+.3*eio(ex)),hold=1+.035*clamp(t/T);
+  c.save();c.globalAlpha=fade;c.translate(Wl/2,Hl/2);c.scale(zo*hold,zo*hold);c.translate(-Wl/2,-Hl/2);
+  logo(c,Wl/2,Hl/2-78*sc,sc,t+2,S,th);
+  c.restore();
+}
+function lgInit(){S.lg=Object.assign({dur:3.5,bg:false},S.lg||{})}
+function lgFill(){$('lgDur').value=S.lg.dur;$('lgDv').textContent=(+S.lg.dur).toFixed(1)+' s';$('lgBg').checked=S.lg.bg===true}
+function lgBind(){$('lgDur').oninput=e=>{S.lg.dur=+e.target.value;save();lgFill();refresh()};$('lgBg').onchange=e=>{S.lg.bg=e.target.checked;save();refresh()}}
 
-anInit();anBind();nmInit();nmBind();
+anInit();anBind();nmInit();nmBind();lgInit();lgBind();
 /* ============ pictos personnels (SVG) ============ */
 const MI={};
 function myIcon(key){let m=MI[key];const u=S.ui&&S.ui[key];if(!u)return null;
