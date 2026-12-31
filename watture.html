@@ -226,6 +226,7 @@ body.story.sbprev .sbedit{display:none}
   <div id="pNom" style="display:none">
     <h2>Noms</h2>
     <div class="hint">Style de l'affiche : le prénom en gras avec une flèche tracée à la main qui pointe vers la personne. <b>Glisse le nom directement sur l'aperçu</b> pour le placer, puis règle la flèche. Un export par personne.</div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nmLink"> Régler les deux noms ensemble</label>
     <label>Personne</label><select id="nmSel"></select>
     <label>Nom affiché</label><input type="text" id="nmName" maxlength="40">
     <label class="chk"><input type="checkbox" id="nmPl"> Fonds colorés sous les textes (vert / bleu marine)</label>
@@ -2038,23 +2039,31 @@ function nmInit(){S.nm=Object.assign({sel:0,bg:false,list:[{n:'Patrick',r:'Journ
 const NM_SL={nmX:['x',100],nmY:['y',100],nmA:['a',1],nmL:['l',1000],nmC:['c',100],nmS:['s',100]};
 function nmFill(){const L=S.nm.list;if(S.nm.sel>=L.length)S.nm.sel=Math.max(0,L.length-1);
   $('nmSel').innerHTML=L.map((p,i)=>`<option value="${i}">${String(p.n||'(vide)').replace(/</g,'&lt;')}</option>`).join('');$('nmSel').value=S.nm.sel;
-  const p=nmCur(S);$('nmName').value=p.n;$('nmRole').value=p.r;$('nmBg').checked=S.nm.bg===true;$('nmPl').checked=S.nm.pl!==false;$('nmSr').checked=p.sr!==false;$('nmDel').disabled=L.length<2;
+  const p=nmCur(S);$('nmName').value=p.n;$('nmRole').value=p.r;$('nmBg').checked=S.nm.bg===true;$('nmPl').checked=S.nm.pl!==false;$('nmLink').checked=S.nm.link!==false;$('nmSr').checked=p.sr!==false;$('nmDel').disabled=L.length<2;
   for(const id in NM_SL){const[k,m]=NM_SL[id];$(id).value=p[k]*m}}
+/* réglages liés : un changement sur un nom est répercuté sur les autres (taille, longueur, flèche : même valeur ; position, angle, courbure : même écart, en miroir si les flèches pointent en sens contraire) */
+function nmLinked(){return S.nm.link!==false&&S.nm.list.length>1}
+function nmSync(src,k,d){if(!nmLinked())return;const cs=Math.cos(src.a*Math.PI/180);
+  S.nm.list.forEach((q,i)=>{if(q===src)return;nmFix(q,i);
+    if(k==='l'||k==='s'||k==='sr'){q[k]=src[k]}
+    else if(k==='x'||k==='y'){q[k]=clamp(q[k]+d)}
+    else if(k==='a'||k==='c'){const sg=(cs*Math.cos(q.a*Math.PI/180)<0)?-1:1;q[k]=k==='a'?(q.a+sg*d+720)%360:q.c+sg*d}})}
 function nmBind(){
+  $('nmLink').onchange=e=>{S.nm.link=e.target.checked;save()};
   $('nmSel').onchange=e=>{S.nm.sel=+e.target.value;save();nmFill();refresh()};
   $('nmName').oninput=e=>{nmCur(S).n=e.target.value;save();const o=$('nmSel').options[S.nm.sel];if(o)o.textContent=e.target.value||'(vide)';refresh()};
   $('nmRole').oninput=e=>{nmCur(S).r=e.target.value;save();refresh()};
   $('nmPl').onchange=e=>{S.nm.pl=e.target.checked;save();refresh()};
-  $('nmSr').onchange=e=>{nmCur(S).sr=e.target.checked;save();refresh()};
+  $('nmSr').onchange=e=>{const p=nmCur(S);p.sr=e.target.checked;nmSync(p,'sr',0);save();refresh()};
   $('nmBg').onchange=e=>{S.nm.bg=e.target.checked;save();refresh()};
-  for(const id in NM_SL){$(id).oninput=e=>{const[k,m]=NM_SL[id];nmCur(S)[k]=+e.target.value/m;save();refresh()}}
-  $('nmFlip').onclick=()=>{const p=nmCur(S);p.a=(180-p.a+360)%360;p.c=-p.c;save();nmFill();refresh()};
+  for(const id in NM_SL){$(id).oninput=e=>{const[k,m]=NM_SL[id],p=nmCur(S),o=p[k];let v=+e.target.value/m;if(k==='a'){let d=v-o;if(d>180)d-=360;if(d<-180)d+=360;p[k]=v;nmSync(p,k,d)}else{p[k]=v;nmSync(p,k,v-o)}save();refresh()}}
+  $('nmFlip').onclick=()=>{const p=nmCur(S);(nmLinked()?S.nm.list:[p]).forEach((q,i)=>{nmFix(q,i);q.a=(180-q.a+360)%360;q.c=-q.c});save();nmFill();refresh()};
   $('nmAdd').onclick=()=>{S.nm.list.push(nmFix({n:'Prénom',r:'Journaliste au Télégramme',x:.5,y:.8},0));S.nm.sel=S.nm.list.length-1;save();nmFill();refresh()};
   $('nmDel').onclick=()=>{if(S.nm.list.length<2)return;S.nm.list.splice(S.nm.sel,1);S.nm.sel=0;save();nmFill();refresh()};
   /* glisser le nom directement sur l'aperçu */
   const cv=$('cv');let drag=false;
   cv.addEventListener('pointerdown',e=>{if(S.mode!=='nom')return;drag=true;cv.setPointerCapture(e.pointerId);mv(e)});
-  const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),p=nmCur(S);p.x=clamp((e.clientX-r.left)/r.width);p.y=clamp((e.clientY-r.top)/r.height);save();nmFill();refresh()};
+  const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),p=nmCur(S);const nx=clamp((e.clientX-r.left)/r.width),ny=clamp((e.clientY-r.top)/r.height),dx=nx-p.x,dy=ny-p.y;p.x=nx;p.y=ny;nmSync(p,'x',dx);nmSync(p,'y',dy);save();nmFill();refresh()};
   cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointercancel',()=>{drag=false})}
 /* ---- écran logo : le logo de la série arrive en grand, tient, puis disparaît ---- */
 function lgDur(S){return Math.max(2,Math.min(8,+(S.lg&&S.lg.dur)||3.5))}
