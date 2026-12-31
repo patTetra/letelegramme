@@ -227,6 +227,7 @@ body.story.sbprev .sbedit{display:none}
     <div class="hint">Style de l'affiche : le prénom en gras avec une flèche tracée à la main qui pointe vers la personne. <b>Glisse le nom directement sur l'aperçu</b> pour le placer, puis règle la flèche. Un export par personne.</div>
     <label>Personne</label><select id="nmSel"></select>
     <label>Nom affiché</label><input type="text" id="nmName" maxlength="40">
+    <label class="chk"><input type="checkbox" id="nmPl"> Fonds colorés sous les textes (vert / bleu marine)</label>
     <label class="chk"><input type="checkbox" id="nmSr"> Afficher la fonction sous le nom</label>
     <label>Fonction</label><input type="text" id="nmRole" maxlength="60">
     <label>Position horizontale</label><input type="range" id="nmX" min="0" max="100">
@@ -1982,20 +1983,32 @@ function drawNom(c,Wl,Hl,t,S){
   if(S.nm.bg===true){c.fillStyle='#8a9099';c.fillRect(0,0,Wl,Hl)}
   if(!NMt)return;
   const out=NM_T-t,vis=clamp(out/.4),tin=eob(t/.45),draw=eoc((t-.3)/.7),rl=clamp((t-.55)/.3);
-  const px=P.x*Wl,py=P.y*Hl,fs=112*k,rs=50*k,NAVY='#132843';
+  const px=P.x*Wl,py=P.y*Hl,fs=112*k,rs=50*k,NAVY='#132843',PL=S.nm.pl!==false;
   c.save();c.globalAlpha=vis;
-  /* texte */
-  c.save();c.translate(px,py);c.scale(.7+.3*tin,.7+.3*tin);c.translate(-px,-py);c.globalAlpha=vis*clamp(t/.25);
   c.font=`${fs}px 'MontXBI'`;const tw=c.measureText(NMt).width;
-  nmWords(c,NMt,px,py,fs,`${fs}px 'MontXBI'`,NAVY,'#fff',fs*.2,'center',.2);
-  c.restore();
+  c.font=`${rs}px 'RobBold'`;const rtw=RL?c.measureText(RL).width:0;
+  const ph=fs*1.5,rh=rs*1.9,pw=tw+fs*.9,rw=rtw+rs*1.3,sk=ph*.2,top=py-ph/2;
   let th=fs;
-  if(RL){c.save();c.globalAlpha=vis*rl;nmWords(c,RL,px,py+fs*.78,rs,`${rs}px 'RobBold'`,NAVY,'#fff',rs*.28,'center');c.restore();th=fs+rs*1.6}
+  if(PL){
+    /* plaque verte (nom) qui se déploie de la gauche */
+    const p1=eoc(t/.5);c.save();c.beginPath();c.rect(px-pw/2-sk-20,top-30,(pw+sk*2+40)*p1,ph+rh+60);c.clip();
+    c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18*k;c.shadowOffsetY=6*k;c.fillStyle=AN_G;
+    c.beginPath();c.moveTo(px-pw/2+sk,top);c.lineTo(px+pw/2+sk,top);c.lineTo(px+pw/2-sk,top+ph);c.lineTo(px-pw/2-sk,top+ph);c.closePath();c.fill();c.restore();
+    if(RL){const p2=eoc((t-.2)/.5),rx=px+fs*.12,ry=top+ph-3,sk2=rh*.2;c.save();c.beginPath();c.rect(rx-rw/2-sk2-20,ry-5,(rw+sk2*2+40)*p2,rh+20);c.clip();
+      c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18*k;c.shadowOffsetY=6*k;c.fillStyle=NAVY;
+      c.beginPath();c.moveTo(rx-rw/2+sk2,ry);c.lineTo(rx+rw/2+sk2,ry);c.lineTo(rx+rw/2-sk2,ry+rh);c.lineTo(rx-rw/2-sk2,ry+rh);c.closePath();c.fill();c.restore()}
+    th=ph+(RL?rh:0)}
+  /* textes */
+  c.save();c.globalAlpha=vis*clamp((t-.25)/.3);
+  nmWords(c,NMt,px+(PL?0:0),py+fs*.03,fs,`${fs}px 'MontXBI'`,NAVY,'#fff',PL?0:fs*.2,'center',.2);
+  c.restore();
+  if(RL){c.save();c.globalAlpha=vis*clamp((t-.5)/.3);const ry=PL?top+ph-3+rh/2+rs*.05:py+fs*.78,rx=PL?px+fs*.12:px;nmWords(c,RL,rx,ry,rs,`${rs}px 'RobBold'`,PL?'#fff':NAVY,'#fff',PL?0:rs*.28,'center',0);c.restore();if(!PL)th=fs+rs*1.6}
+  const cy=PL?top+th/2:py+(RL?fs*.35:0);
   /* flèche : part du bord du texte tourné vers la personne, courbe, pointe à la fin */
   const ar=P.a*Math.PI/180,dx=Math.cos(ar),dy=Math.sin(ar),len=P.l*Wl*(port?1.7:1),gap=fs*.35;
-  const hw=tw/2+gap,hh=th/2+gap*.2;
+  const hw=Math.max(PL?pw/2+sk:tw/2,PL&&RL?rw/2:0)+gap,hh=th/2+gap*.2;
   /* point de départ sur l'ellipse englobante du texte */
-  const sx=px+dx*hw,sy=py+dy*hh+(RL&&dy>0?fs*.55:0);
+  const sx=px+dx*hw,sy=cy+dy*hh;
   const ex=sx+dx*len,ey=sy+dy*len,mx=(sx+ex)/2-dy*P.c*len,my=(sy+ey)/2+dx*P.c*len;
   const N=40,pts=[];for(let i=0;i<=N;i++){const u=i/N,a=(1-u)*(1-u),b=2*(1-u)*u,d=u*u;pts.push([a*sx+b*mx+d*ex,a*sy+b*my+d*ey])}
   const upto=Math.max(1,Math.round(N*draw));
@@ -2011,12 +2024,13 @@ function nmInit(){S.nm=Object.assign({sel:0,bg:false,list:[{n:'Patrick',r:'Journ
 const NM_SL={nmX:['x',100],nmY:['y',100],nmA:['a',1],nmL:['l',1000],nmC:['c',100],nmS:['s',100]};
 function nmFill(){const L=S.nm.list;if(S.nm.sel>=L.length)S.nm.sel=Math.max(0,L.length-1);
   $('nmSel').innerHTML=L.map((p,i)=>`<option value="${i}">${String(p.n||'(vide)').replace(/</g,'&lt;')}</option>`).join('');$('nmSel').value=S.nm.sel;
-  const p=nmCur(S);$('nmName').value=p.n;$('nmRole').value=p.r;$('nmBg').checked=S.nm.bg===true;$('nmSr').checked=p.sr!==false;$('nmDel').disabled=L.length<2;
+  const p=nmCur(S);$('nmName').value=p.n;$('nmRole').value=p.r;$('nmBg').checked=S.nm.bg===true;$('nmPl').checked=S.nm.pl!==false;$('nmSr').checked=p.sr!==false;$('nmDel').disabled=L.length<2;
   for(const id in NM_SL){const[k,m]=NM_SL[id];$(id).value=p[k]*m}}
 function nmBind(){
   $('nmSel').onchange=e=>{S.nm.sel=+e.target.value;save();nmFill();refresh()};
   $('nmName').oninput=e=>{nmCur(S).n=e.target.value;save();const o=$('nmSel').options[S.nm.sel];if(o)o.textContent=e.target.value||'(vide)';refresh()};
   $('nmRole').oninput=e=>{nmCur(S).r=e.target.value;save();refresh()};
+  $('nmPl').onchange=e=>{S.nm.pl=e.target.checked;save();refresh()};
   $('nmSr').onchange=e=>{nmCur(S).sr=e.target.checked;save();refresh()};
   $('nmBg').onchange=e=>{S.nm.bg=e.target.checked;save();refresh()};
   for(const id in NM_SL){$(id).oninput=e=>{const[k,m]=NM_SL[id];nmCur(S)[k]=+e.target.value/m;save();refresh()}}
