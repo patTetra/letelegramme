@@ -255,7 +255,7 @@ body.story.sbprev .sbedit{display:none}
   <div id="pStyle">
   <h2>Style</h2>
   <div class="row" id="themes"></div>
-  <div class="row" style="margin-top:10px"><input type="color" id="custom" value="#B2CB1E"><span class="hint" style="margin:0">couleur d'accent perso (remplace le jaune)</span></div>
+  <div class="row" style="margin-top:10px;display:none"><input type="color" id="custom" value="#B2CB1E"><span class="hint" style="margin:0">couleur d'accent perso (remplace le jaune)</span></div>
   <label>Notation</label>
   <select id="style"><option value="stars">Étoiles</option><option value="gauge">Jauge</option></select>
 
@@ -404,7 +404,7 @@ function shock(c,cx,cy,tau,col){if(tau<0||tau>.7)return;const p=tau/.7;c.save();
 const LIGHT={panel:'#ffffff',ink:NAVY,sub:'#4F5F8A',shadow:'rgba(22,40,65,.38)',star:'#B2CB1E',starLine:'#7F9410',starEmpty:'#D9DDE6',track:NAVY,empty:'#3A4A78',n:'Clair'};
 const NAVYT={panel:NAVY,ink:'#ffffff',sub:'#B9C6E8',shadow:'rgba(0,0,0,.45)',star:YEL,starLine:'#E4EF9B',starEmpty:'rgba(255,255,255,.22)',track:'#0B1530',empty:'#2D3D6E',n:'Marine'};
 const TH={light:LIGHT,navy:NAVYT};
-function themeOf(S){const b=TH[S.theme]||LIGHT;const a=S.custom||YEL;return{...b,accent:a,star:S.custom||b.star}}
+function themeOf(S){const b=TH[S.theme]||LIGHT;return{...b,accent:YEL,star:b.star}}
 
 /* ============ pictogrammes ============ */
 const ICONS={
@@ -1993,7 +1993,7 @@ function drawAnn(c,Wl,Hl,t,S){
     c.fillStyle='#fff';c.fillText(NM,Wl-mr+(1-q)*40,by+ts+fs+34);}
   c.restore();
 }
-function anInit(){if(S.dyn===undefined)S.dyn=2;if(S.custom&&/^#ff[b-e]/i.test(S.custom)){S.custom='';save()}  /* ancien accent jaune enregistré : retour au vert de la charte */
+function anInit(){if(S.dyn===undefined)S.dyn=2;if(S.custom){S.custom='';save()}  /* plus de couleur d'accent au choix : tout est au vert du logo */
   S.tr=Object.assign({dur:1.4,dir:'lr',logo:false},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[]},S.an||{})}
 function anFill(){document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn));$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trLogo').checked=S.tr.logo===true;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
 function anBind(){
