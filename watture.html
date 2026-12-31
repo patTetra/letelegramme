@@ -312,6 +312,7 @@ body.story.sbprev .sbedit{display:none}
   <div id="pLogo">
   <h2>Logo Le Télégramme</h2>
   <label class="chk"><input type="checkbox" id="tgOn"> Afficher le logo</label>
+  <label>Style du T</label><select id="tgW"><option value="">T blanc sur fond rouge</option><option value="w">T blanc seul (sans fond)</option></select>
   <label>Taille : <b id="tgSt"></b></label><input type="range" id="tgS" min="50" max="400" step="2">
   <label>Position horizontale : <b id="tgXt"></b></label><input type="range" id="tgX" min="0" max="100" step="0.5">
   <label>Position verticale : <b id="tgYt"></b></label><input type="range" id="tgY" min="0" max="100" step="0.5">
@@ -817,8 +818,8 @@ function tgLogo(c,Wl,Hl,t,S){
   if(p<=0||q<=0)return;
   const s=+S.tgS||120,cx=clamp(S.tgX/100*Wl,s/2,Wl-s/2),cy=clamp(S.tgY/100*Hl,s/2,Hl-s/2),u=s/150;
   c.save();c.globalAlpha=q;c.translate(cx,cy);c.rotate((1-Math.min(p,1))*-.3);c.scale(p,p);c.scale(u,u);c.translate(-75,-75);
-  c.fillStyle='rgba(22,40,65,.3)';c.fillRect(5,6,150,150);
-  c.fillStyle='#C52A26';c.fillRect(0,0,150,150);
+  c.fillStyle='rgba(22,40,65,.3)';if(S.tgW!=='w')c.fillRect(5,6,150,150);
+  if(S.tgW!=='w'){c.fillStyle='#C52A26';c.fillRect(0,0,150,150)}else{c.translate(75,75.75);c.scale(1.45,1.45);c.translate(-75,-75.75);c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=10;c.shadowOffsetY=3}
   c.fillStyle='#fff';c.fillRect(38,33,74,11.5);c.fillRect(38,57,74,11.5);c.fillRect(62,81,27,11.5);c.fillRect(62,106,27,11.5);
   c.restore();
 }
@@ -861,7 +862,7 @@ function buildUI(){
   $('custom').value=S.custom||'#B2CB1E';$('style').value=S.style;$('fmt').value=S.fmt;$('fps').value=S.fps;$('pbg').value=S.pbg;$('stage').classList.remove('bg1','bg2');if(S.pbg)$('stage').classList.add(S.pbg);
   $('themes').innerHTML=Object.entries(TH).map(([k,v])=>`<div class="sw ${(S.theme===k)?'on':''}" data-t="${k}" style="background:${v.panel};color:${v.ink};box-shadow:inset 0 0 0 4px ${S.custom||YEL}">${v.n}</div>`).join('');
   $('items').innerHTML=S.items.map((it,i)=>`<div class="item"><input type="text" data-i="${i}" data-k="0" value="${String(it[0]).replace(/"/g,'&quot;')}"><input type="number" min="0" max="5" step="0.5" data-i="${i}" data-k="1" value="${it[1]??''}"><button data-del="${i}">✕</button></div>`).join('');
-  $('tgOn').checked=S.tgOn;$('tgS').value=S.tgS;$('tgX').value=S.tgX;$('tgY').value=S.tgY;tgTxt();
+  $('tgOn').checked=S.tgOn;$('tgW').value=S.tgW||'';$('tgS').value=S.tgS;$('tgX').value=S.tgX;$('tgY').value=S.tgY;tgTxt();
   document.querySelectorAll('.gp').forEach(b=>{const k=b.dataset.k,P=S.gP[k];b.querySelector('.gname').value=k==='pierre'?S.gNameL:S.gNameR;b.querySelector('.gz').value=P.zoom;b.querySelector('.gx').value=P.ox;b.querySelector('.gy').value=P.oy;b.querySelector('.gzt').textContent=Math.round(P.zoom)+' %'});
   $('gSeason').value=S.season;[0,1,2].forEach(i=>$('gT'+i).value=S.gTag[i]||'');[0,1,2].forEach(i=>$('gC'+i).value=S.gCars[i]||'');$('fTab').value=S.fTab;$('fBand').value=S.fBand;$('fInk').value=S.fInk;$('fTabInk').value=S.fTabInk;$('fDur').value=S.fDur;$('fDurT').textContent=S.fDur+' s';
   $('fBlocks').innerHTML=S.fBlocks.map((b,i)=>`<div class="fb"><input type="text" data-fi="${i}" data-fk="0" placeholder="Titre (ex. Montage)" value="${String(b[0]).replace(/"/g,'&quot;')}"><input type="text" data-fi="${i}" data-fk="1" placeholder="Texte en gras" value="${String(b[1]).replace(/"/g,'&quot;')}"><button data-fdel="${i}">✕</button></div>`).join('');
@@ -887,7 +888,7 @@ $('style').onchange=e=>upd('style',e.target.value);
 $('dim').onchange=e=>upd('dim',e.target.checked);
 $('logo').onchange=e=>upd('logo',e.target.checked);
 const tgUpd=(k,v)=>{S[k]=v;save();tgTxt();refresh()};
-$('tgOn').onchange=e=>tgUpd('tgOn',e.target.checked);
+$('tgOn').onchange=e=>tgUpd('tgOn',e.target.checked);$('tgW').onchange=e=>tgUpd('tgW',e.target.value);
 $('tgS').oninput=e=>tgUpd('tgS',+e.target.value);
 $('tgX').oninput=e=>tgUpd('tgX',+e.target.value);
 $('tgY').oninput=e=>tgUpd('tgY',+e.target.value);
