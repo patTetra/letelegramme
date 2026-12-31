@@ -265,6 +265,10 @@ body.story.sbprev .sbedit{display:none}
     <h2>Intro d'épreuve</h2>
     <div class="hint">Un grand plan-titre « Épreuve n°2 » avec le picto et le nom de l'épreuve, à poser au début de l'épreuve. Les noms et les pictos viennent de la liste de l'onglet « Une épreuve ». Fond transparent à l'export.</div>
     <label>Épreuve</label><select id="eiSel"></select>
+    <label>Emplacement</label><select id="eiPos"><option value="">Personnalisé</option><option value="tl">Haut à gauche</option><option value="ml">Milieu à gauche</option><option value="bl">Bas à gauche</option><option value="c">Au centre</option><option value="tr">Haut à droite</option><option value="br">Bas à droite</option></select>
+    <label>Position horizontale</label><input type="range" id="eiX" min="0" max="100" step="0.5">
+    <label>Position verticale</label><input type="range" id="eiY" min="0" max="100" step="0.5">
+    <div class="hint">Tu peux aussi <b>glisser le bandeau</b> directement sur l'aperçu. Il reste toujours entièrement dans l'image.</div>
     <label>Dynamisme des entrées</label><select class="dynSel"><option value="0">Calme</option><option value="1">Normal</option><option value="2">Punchy (rapide, rebond, petite rotation)</option></select>
     <label>Durée : <b id="eiDv"></b></label><input type="range" id="eiDur" min="3" max="8" step="0.5">
     <label class="chk"><input type="checkbox" id="eiBg"> Fond gris pour l'aperçu (décoché : transparent)</label>
@@ -2202,43 +2206,50 @@ function parPath(c,x,y,w,h,sk){c.beginPath();c.moveTo(x+sk,y);c.lineTo(x+w+sk,y)
 /* ---- intro d'épreuve : grand plan-titre « Épreuve n°2 : Pente-côte » ---- */
 function eiDur(S){return Math.max(3,Math.min(8,+(S.ei&&S.ei.dur)||4.5))}
 function eiList(){return S.items.map((x,i)=>({i,n:i+1,name:x[0]||'',ic:(x[2]&&x[2]!=='auto')?x[2]:iconGuess(x[0])}))}
+let EI_G={bw:0,bh:0,Wl:1920,Hl:1080,m:70,my:60};
 function drawEpIntro(c,Wl,Hl,t,S){
   const E=S.ei,DY=dyn(S),port=Wl<Hl,T=eiDur(S),L=eiList(),f=DY.f;
   if(E.bg===true){c.fillStyle='#8a9099';c.fillRect(0,0,Wl,Hl)}
   const e=L[Math.min(Math.max(0,E.sel|0),L.length-1)];if(!e||!e.name)return;
   const ex=clamp((t-(T-.5))/.5),out=1-clamp((t-(T-.5))/.4);
-  const ts=port?200:240,x0=port?70:110,NAV='#132843';
-  /* tailles */
-  let fs=port?100:124;const aw=port?Wl-x0*2-60:Wl-(x0+ts+50)-110;
-  c.font=`${fs}px 'MontXBI'`;while(c.measureText(e.name).width>aw&&fs>44){fs-=4;c.font=`${fs}px 'MontXBI'`}
+  const ts=port?200:240,NAV='#132843',m=70,my=60,gap=port?30:50;
+  /* tailles : le nom doit tenir dans le cadre */
+  let fs=port?100:124;const avail=port?Wl-2*m:Wl-2*m-ts-gap;
+  c.font=`${fs}px 'MontXBI'`;while(c.measureText(e.name).width+fs*1.5>avail&&fs>44){fs-=4;c.font=`${fs}px 'MontXBI'`}
   const tw=c.measureText(e.name).width,ph=fs*1.5,pw=tw+fs*.9,sk=ph*.2;
   const ls=Math.max(40,fs*.36),lab='ÉPREUVE N°'+e.n;c.font=`700 ${ls}px 'RobBold'`;const lw0=c.measureText(lab).width,lh=ls*1.95,lww=lw0+ls*1.4,sk2=lh*.2;
-  const blockH=lh+ph-4,cy=Hl*(port?.40:.47);
+  const blockH=lh+ph-4,W2=Math.max(pw+2*sk,lww+2*sk2);
+  const bw=port?Math.max(ts,W2):ts+gap+W2,bh=port?ts+gap+blockH:Math.max(ts,blockH);
+  EI_G={bw,bh,Wl,Hl,m,my};
+  const ox=m+clamp(+E.x)*Math.max(0,Wl-2*m-bw),oy=my+clamp(+E.y)*Math.max(0,Hl-2*my-bh);
   let tx,ty,px,pyN;
-  if(port){tx=x0;ty=cy-(ts+30+blockH)/2;px=x0+sk;pyN=ty+ts+30}else{tx=x0;ty=cy-ts/2;px=x0+ts+60;pyN=cy-blockH/2}
+  if(port){tx=ox;ty=oy;px=ox;pyN=oy+ts+gap}else{tx=ox;ty=oy+(bh-ts)/2;px=ox+ts+gap;pyN=oy+(bh-blockH)/2}
   c.save();c.globalAlpha=out;c.translate(-ex*ex*180,0);
   /* pastille (picto) */
   const pe=eobk((t-.05)*f/.5,DY.o);if(pe>0){c.save();c.globalAlpha=out*clamp((t-.05)*f/.15);c.translate(tx+ts/2,ty+ts/2);c.rotate((1-pe)*-DY.r*1.6);const sc=.4+.6*pe;c.scale(sc,sc);c.translate(-ts/2,-ts/2);
     anRR(c,0,0,ts,ts,ts*.2);c.fillStyle=AN_G;c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=22;c.shadowOffsetY=8;c.fill();c.shadowColor='transparent';
     const ic=ts*.62;iconAt(c,e.ic,(ts-ic)/2,(ts-ic)/2,ic,AN_N,AN_G);
     c.save();anRR(c,0,0,ts,ts,ts*.2);c.clip();shineBand(c,0,0,ts,ts,eio((t-.3)*f/.5),.7);c.restore();c.restore()}
-  /* plaque marine : « Épreuve n°X » */
-  const p1=eoc((t-.2)*f/.45);if(p1>0){c.save();c.beginPath();c.rect(px-sk2-20,pyN-30,(lww+sk2*2+40)*p1,lh+60);c.clip();
+  /* plaque marine : « Épreuve n°X » (le masque couvre tout le parallélogramme, de px à px+largeur+2·inclinaison) */
+  const p1=eoc((t-.2)*f/.45);if(p1>0){c.save();c.beginPath();c.rect(px-20,pyN-30,(lww+2*sk2+40)*p1,lh+60);c.clip();
     parPath(c,px+sk2,pyN,lww,lh,sk2);c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle=AN_N;c.fill();c.shadowColor='transparent';
     c.save();parPath(c,px+sk2,pyN,lww,lh,sk2);c.clip();shineBand(c,px,pyN,lww+sk2*2,lh,eio((t-.5)*f/.45),.35);c.restore();
     c.globalAlpha=out*clamp((t-.35)*f/.25);nmWords(c,lab,px+sk2+lww/2,pyN+lh/2+ls*.04,ls,`700 ${ls}px 'RobBold'`,'#fff','#fff',0,'center',0);c.restore()}
   /* plaque verte : le nom de l'épreuve */
-  const p2=eoc((t-.35)*f/.5),ny=pyN+lh-4;if(p2>0){c.save();c.beginPath();c.rect(px-sk-20,ny-30,(pw+sk*2+40)*p2,ph+60);c.clip();
+  const p2=eoc((t-.35)*f/.5),ny=pyN+lh-4;if(p2>0){c.save();c.beginPath();c.rect(px-20,ny-30,(pw+2*sk+40)*p2,ph+60);c.clip();
     parPath(c,px+sk,ny,pw,ph,sk);c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle=AN_G;c.fill();c.shadowColor='transparent';
     c.save();parPath(c,px+sk,ny,pw,ph,sk);c.clip();shineBand(c,px,ny,pw+sk*2,ph,eio((t-.7)*f/.5),.6);c.restore();
     c.globalAlpha=out*clamp((t-.5)*f/.25);nmWords(c,e.name,px+sk+pw/2,ny+ph/2+fs*.03,fs,`${fs}px 'MontXBI'`,NAV,'#fff',0,'center',.2);c.restore()}
   c.restore();
 }
-function eiInit(){S.ei=Object.assign({sel:0,dur:4.5,bg:false},S.ei||{})}
+const EI_POS={tl:[0,0],ml:[0,.5],bl:[0,1],c:[.5,.5],tr:[1,0],br:[1,1]};
+function eiInit(){S.ei=Object.assign({sel:0,dur:4.5,bg:false,x:0,y:.5,pos:'ml'},S.ei||{})}
 function eiFill(){const E=S.ei,L=eiList();$('eiSel').innerHTML=L.map(x=>`<option value="${x.i}">${x.n}. ${String(x.name||'(vide)').replace(/</g,'&lt;')}</option>`).join('');
-  if(E.sel>=L.length)E.sel=Math.max(0,L.length-1);$('eiSel').value=E.sel;$('eiDur').value=E.dur;$('eiDv').textContent=(+E.dur).toFixed(1)+' s';$('eiBg').checked=E.bg===true}
-function eiBind(){const on=e=>{const id=e.target.id,E=S.ei;if(id==='eiSel')E.sel=+e.target.value;else if(id==='eiDur')E.dur=+e.target.value;else if(id==='eiBg')E.bg=e.target.checked;else return;save();eiFill();refresh()};
-  $('pEp').addEventListener('input',on);$('pEp').addEventListener('change',on)}
+  if(E.sel>=L.length)E.sel=Math.max(0,L.length-1);$('eiSel').value=E.sel;$('eiDur').value=E.dur;$('eiDv').textContent=(+E.dur).toFixed(1)+' s';$('eiBg').checked=E.bg===true;$('eiPos').value=EI_POS[E.pos]?E.pos:'';$('eiX').value=E.x*100;$('eiY').value=E.y*100}
+function eiBind(){const on=e=>{const id=e.target.id,E=S.ei;if(id==='eiSel')E.sel=+e.target.value;else if(id==='eiDur')E.dur=+e.target.value;else if(id==='eiBg')E.bg=e.target.checked;else if(id==='eiPos'){const v=EI_POS[e.target.value];if(!v)return;E.pos=e.target.value;E.x=v[0];E.y=v[1]}else if(id==='eiX'){E.x=+e.target.value/100;E.pos=''}else if(id==='eiY'){E.y=+e.target.value/100;E.pos=''}else return;save();eiFill();refresh()};
+  $('pEp').addEventListener('input',on);$('pEp').addEventListener('change',on);
+  const cv=$('cv');let drag=false;const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),G=EI_G,px=(e.clientX-r.left)/r.width*G.Wl,py=(e.clientY-r.top)/r.height*G.Hl,fx=Math.max(1,G.Wl-2*G.m-G.bw),fy=Math.max(1,G.Hl-2*G.my-G.bh);S.ei.x=clamp((px-G.bw/2-G.m)/fx);S.ei.y=clamp((py-G.bh/2-G.my)/fy);S.ei.pos='';save();eiFill();refresh()};
+  cv.addEventListener('pointerdown',e=>{if(S.mode!=='ep')return;drag=true;cv.setPointerCapture(e.pointerId);mv(e)});cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointercancel',()=>{drag=false})}
 /* ---- badge / tampon : « Coup de cœur », « Bon plan »… ---- */
 const BD_PRE={coeur:{t:'COUP DE CŒUR',k:'good',ic:'heart'},bon:{t:'BON PLAN',k:'good',ic:'bolt'},sur:{t:'VALEUR SÛRE',k:'neutral',ic:'check'},eviter:{t:'À ÉVITER',k:'bad',ic:'warn'},decep:{t:'DÉCEPTION',k:'bad',ic:'cross'}};
 function bdDur(S){return Math.max(2,Math.min(8,+(S.bd&&S.bd.dur)||3.5))}
