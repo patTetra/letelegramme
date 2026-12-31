@@ -2037,7 +2037,7 @@ function drawAnn(c,Wl,Hl,t,S){
     c.fillStyle='#fff';c.fillText(NM,Wl-mr+(1-q)*40,by+ts+fs+34);}
   c.restore();
 }
-function anInit(){if(S.dyn===undefined)S.dyn=2;if(S.custom){S.custom='';save()}  /* plus de couleur d'accent au choix : tout est au vert du logo */
+function anInit(){if(S.itemsV!==2){S.items=[['Pierre qui roule',null,'wheel'],['Pente-côte',null,'bolt'],['Pied au plancher',null,'bolt'],['Braquage en ville',null,'wheel'],['Bébé à bord',null,'seat'],['Courses en sacs',null,'trunk'],['Ça déménage',null,'trunk'],['Prise de courant',null,'bolt']];S.itemsV=2;if(S.ei)S.ei.sel=0;if(S.an&&S.an.sel)delete S.an.sel;try{save()}catch(e){}}if(S.dyn===undefined)S.dyn=2;if(S.custom){S.custom='';save()}  /* plus de couleur d'accent au choix : tout est au vert du logo */
   S.tr=Object.assign({dur:1.4,dir:'lr',logo:false},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[]},S.an||{})}
 function anFill(){document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn));$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trLogo').checked=S.tr.logo===true;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
 function anBind(){
