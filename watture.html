@@ -297,8 +297,8 @@ body.story.sbprev .sbedit{display:none}
   <select id="fmt"><option value="1920x1080">1920 × 1080 (Full HD)</option><option value="3840x2160">3840 × 2160 (4K)</option><option value="1080x1920">1080 × 1920 (vertical)</option></select>
   <label>Cadence</label>
   <select id="fps"><option value="25">25 images/s</option><option value="30">30 images/s</option><option value="50">50 images/s</option></select>
-  <button class="btn" id="expMov">⬇ Exporter en MOV ProRes 4444 (transparent)</button>
-  <button class="btn2" id="exp">Séquence PNG transparente (ZIP)</button>
+  <button class="btn" id="exp">⬇ Séquence PNG transparente (ZIP)</button>
+  <button class="btn2" id="expMov">MOV ProRes 4444 (transparent), si besoin</button>
   <button class="btn2" id="still">Image fixe PNG de l'instant affiché</button>
   <div id="prog"><i></i></div>
   <div class="hint" id="expInfo"></div><div class="hint" id="expMsg" style="color:#B2CB1E"></div>
@@ -308,7 +308,7 @@ body.story.sbprev .sbedit{display:none}
   <ol><li>Double-clique sur le ZIP pour le décompresser.</li>
   <li><b>Fichier ▸ Importer</b> (Cmd + I), entre dans le dossier et clique <b>une seule fois sur la 1ʳᵉ image</b>.</li>
   <li>Coche <b>Séquence d'images</b> en bas de la fenêtre (bouton <b>Options</b> si besoin), puis <b>Importer</b>.</li>
-  <li>Clic droit sur le clip dans le panneau Projet ▸ <b>Modifier ▸ Interpréter le métrage</b> : <b>Conformer à</b> 25 (ou 30).</li>
+  <li>Clic droit sur le clip dans le panneau Projet ▸ <b>Modifier ▸ Interpréter le métrage</b> : <b>Conformer à</b> 30.</li>
   <li>Glisse le clip sur la piste au-dessus de ta vidéo.</li></ol>
   <div class="hint">Choisis une définition égale à celle de ta séquence (3840 × 2160 pour du 4K).</div>
   </details>
@@ -804,9 +804,10 @@ function draw(cv,W,H,t,S){
 /* ============ état et interface ============ */
 const $=id=>document.getElementById(id);
 const DEF={mode:'bandeau',num:'1',name:'Siège auto',icon:'auto',note:3.5,pos:'bg',theme:'light',custom:'',style:'stars',dim:true,logo:true,gNameL:'Pierre',gNameR:'Patrick',gTag:['Deux journalistes,','des citadines électriques','et des épreuves pas toujours faciles !'],gMusic:true,gOut:'alpha',gCars:['500','DACIA','twingo'],fTab:'Le Télégramme',fBlocks:[['Images',"Patrick Léal, Pierre Jubré, Pixabay, capture d'écran Youtube"],['Montage','Pierre Jubré'],['Musique','Universal Music production'],["Retrouvez toute l'actualité sur",'letelegramme.fr']],fDur:6,fBand:'#E61D27',fInk:'#FFFFFF',fTabInk:'#000000',tgOn:true,tgS:120,tgX:6,tgY:10,season:'Saison 3',
-  title:'Le verdict',items:[['Siège auto',3.5,'seat'],['Stationnement',4,'park'],['Coffre',3,'trunk'],['Maniabilité',4.5,'wheel']],autoFinal:true,finalNote:3.8,verdict:'',fmt:'1920x1080',fps:'25',pbg:'bg1'};
+  title:'Le verdict',items:[['Siège auto',3.5,'seat'],['Stationnement',4,'park'],['Coffre',3,'trunk'],['Maniabilité',4.5,'wheel']],autoFinal:true,finalNote:3.8,verdict:'',fmt:'1920x1080',fps:'30',pbg:'bg1'};
 let S=Object.assign({},DEF);
 try{const sv=JSON.parse(localStorage.getItem('atelier-notes-watture')||'null');if(sv)S=Object.assign({},DEF,sv)}catch(e){}
+if(!S.fps30){S.fps='30';S.fps30=1}
 S.gP=Object.assign({pierre:{src:'',zoom:100,ox:0,oy:0},patrick:{src:'',zoom:100,ox:0,oy:0}},S.gP||{});S.gTag=(S.gTag||DEF.gTag).slice();S.gCars=(S.gCars||DEF.gCars).slice();S.fBlocks=(S.fBlocks||DEF.fBlocks).map(x=>x.slice());
 const save=()=>{try{localStorage.setItem('atelier-notes-watture',JSON.stringify(S))}catch(e){}};
 const avg=()=>{const r=S.items.filter(x=>x[1]!==null&&x[1]!==''&&x[1]!==undefined);return r.length?Math.round(r.reduce((s,x)=>s+(+x[1]||0),0)/r.length*10)/10:0};
