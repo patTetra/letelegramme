@@ -224,10 +224,18 @@ body.story.sbprev .sbedit{display:none}
   </div>
   <div id="pNom" style="display:none">
     <h2>Noms</h2>
-    <div class="hint">Bandeau d'identification en bas à gauche (nom sur vert, fonction sur bleu marine). Choisis la personne, puis exporte : un export par personne.</div>
+    <div class="hint">Style de l'affiche : le prénom en gras avec une flèche tracée à la main qui pointe vers la personne. <b>Glisse le nom directement sur l'aperçu</b> pour le placer, puis règle la flèche. Un export par personne.</div>
     <label>Personne</label><select id="nmSel"></select>
-    <label>Nom</label><input type="text" id="nmName" maxlength="40">
+    <label>Nom affiché</label><input type="text" id="nmName" maxlength="40">
+    <label class="chk"><input type="checkbox" id="nmSr"> Afficher la fonction sous le nom</label>
     <label>Fonction</label><input type="text" id="nmRole" maxlength="60">
+    <label>Position horizontale</label><input type="range" id="nmX" min="0" max="100">
+    <label>Position verticale</label><input type="range" id="nmY" min="0" max="100">
+    <label>Direction de la flèche (0° = vers la droite, 90° = vers le bas)</label><input type="range" id="nmA" min="-180" max="360">
+    <label>Longueur de la flèche</label><input type="range" id="nmL" min="40" max="400">
+    <label>Courbure (négatif = de l'autre côté)</label><input type="range" id="nmC" min="-100" max="100">
+    <label>Taille du texte</label><input type="range" id="nmS" min="50" max="200">
+    <button class="btn2" id="nmFlip">↔ Inverser le sens de la flèche (gauche / droite)</button>
     <div style="display:flex;gap:6px"><button class="btn2" id="nmAdd" style="flex:1">+ Ajouter une personne</button><button class="btn2" id="nmDel" style="flex:1">Supprimer</button></div>
     <label class="chk"><input type="checkbox" id="nmBg"> Fond gris pour l'aperçu (décoché : transparent)</label>
   </div>
@@ -1959,48 +1967,67 @@ function anBind(){
     else if(id==='anBg')S.an.bg=e.target.checked;else return;
     save();anFill();refresh()};
   $('pTr').addEventListener('input',on);$('pTr').addEventListener('change',on);$('pAnn').addEventListener('input',on);$('anList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=+b.dataset.k,o=anOrd(S),j=b.dataset.a==='up'?k-1:k+1;[o[k],o[j]]=[o[j],o[k]];save();anFill();refresh()});$('anList').addEventListener('change',e=>{const c=e.target;if(c.dataset.a!=='chk')return;const i=+c.dataset.i,off=S.an.off;if(c.checked){const x=off.indexOf(i);if(x>=0)off.splice(x,1)}else if(!off.includes(i))off.push(i);save();anFill();refresh()});$('pAnn').addEventListener('change',on)}
-/* ---- noms (bandeau d'identification) ---- */
+/* ---- noms : style affiche (nom en gras + flèche dessinée à la main qui pointe vers la personne) ---- */
 const NM_T=5.5;
 function nmDur(){return NM_T}
-function nmCur(S){const L=(S.nm&&S.nm.list)||[];return L[Math.min(Math.max(0,S.nm.sel|0),L.length-1)]||{n:'',r:''}}
+const NM_DEF=[{x:.24,y:.80,a:-38,l:.16,c:.35},{x:.76,y:.80,a:218,l:.16,c:-.35}];
+function nmFix(p,i){const d=NM_DEF[i%2];for(const k in d)if(typeof p[k]!=='number')p[k]=d[k];if(typeof p.s!=='number')p.s=1;if(p.sr===undefined)p.sr=true;return p}
+function nmCur(S){const L=(S.nm&&S.nm.list)||[];const i=Math.min(Math.max(0,S.nm.sel|0),L.length-1);return L[i]?nmFix(L[i],i):{n:'',r:'',x:.5,y:.8,a:-40,l:.15,c:.3,s:1,sr:true}}
+function nmWords(c,txt,x,y,fs,font,fill,stroke,lw,al){
+  c.save();c.font=font;c.textAlign=al;c.textBaseline='middle';c.lineJoin='round';
+  c.translate(x,y);c.transform(1,0,.16,1,0,0);   /* annule l'italique de la police : lettres droites comme sur l'affiche */
+  c.lineWidth=lw;c.strokeStyle=stroke;c.strokeText(txt,0,0);c.fillStyle=fill;c.fillText(txt,0,0);c.restore()}
 function drawNom(c,Wl,Hl,t,S){
-  const P=nmCur(S),port=Wl<Hl,k=port?.62:1,NMt=(P.n||'').toUpperCase(),RL=P.r||'';
-  if(S.nm.bg===true){c.fillStyle='#3a3f47';c.fillRect(0,0,Wl,Hl)}
+  const P=nmCur(S),port=Wl<Hl,k=(port?.62:1)*(Wl/1920)*(port?1.7:1)*P.s*1.0,NMt=P.n||'',RL=P.sr?P.r:'';
+  if(S.nm.bg===true){c.fillStyle='#8a9099';c.fillRect(0,0,Wl,Hl)}
   if(!NMt)return;
-  const inn=t,out=NM_T-t;
-  const a1=eoc(inn/.55),a2=eoc((inn-.18)/.55),tx=clamp((inn-.45)/.4),b1=1-eoc((out)/.45*1+0)*0;
-  const o1=eoc(clamp(out/.5)),  /* sortie : 1 -> 0 */
-        p1=Math.min(a1,o1),p2=Math.min(a2,eoc(clamp((out-.1)/.5))),pt=Math.min(tx,clamp(out/.3));
-  const x=(port?50:90),yb=Hl-(port?330:200)*1,fs=64*k,ph=fs*1.55,rs=34*k,rh=rs*1.9,sk=ph*.25;
-  c.font=`italic ${fs}px 'MontXBI'`;const nw=c.measureText(NMt).width+70*k;
-  c.font=`${rs}px 'RobBold'`;const rw=c.measureText(RL).width+64*k;
-  c.save();
-  /* plaque verte (nom) */
-  c.save();c.beginPath();c.rect(x-60,yb-20,(nw+sk+80)*p1,ph+40);c.clip();
-  c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;
-  c.fillStyle=AN_G;c.beginPath();c.moveTo(x+sk,yb);c.lineTo(x+nw+sk,yb);c.lineTo(x+nw,yb+ph);c.lineTo(x,yb+ph);c.closePath();c.fill();c.restore();
-  /* plaque marine (fonction), légèrement décalée sous la verte */
-  c.save();c.beginPath();c.rect(x-60,yb+ph-4,(rw+sk+100)*p2,rh+20);c.clip();
-  const x2=x+34*k,y2=yb+ph-2;c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;
-  c.fillStyle=AN_N;c.beginPath();c.moveTo(x2+sk*.7,y2);c.lineTo(x2+rw+sk*.7,y2);c.lineTo(x2+rw,y2+rh);c.lineTo(x2,y2+rh);c.closePath();c.fill();
-  c.shadowColor='transparent';c.fillStyle='#fff';c.fillRect(x2+sk*.7,y2,rw,4*k);c.restore();
-  /* textes */
-  c.textBaseline='middle';c.textAlign='left';
-  c.globalAlpha=pt;c.fillStyle=AN_N;c.font=`italic ${fs}px 'MontXBI'`;c.fillText(NMt,x+sk+34*k+(1-pt)*-30,yb+ph/2+3);
-  c.fillStyle='#fff';c.font=`${rs}px 'RobBold'`;c.fillText(RL,x2+sk*.7+32*k+(1-pt)*-30,y2+rh/2+3);
+  const out=NM_T-t,vis=clamp(out/.4),tin=eob(t/.45),draw=eoc((t-.3)/.7),rl=clamp((t-.55)/.3);
+  const px=P.x*Wl,py=P.y*Hl,fs=112*k,rs=50*k,NAVY='#132843';
+  c.save();c.globalAlpha=vis;
+  /* texte */
+  c.save();c.translate(px,py);c.scale(.7+.3*tin,.7+.3*tin);c.translate(-px,-py);c.globalAlpha=vis*clamp(t/.25);
+  c.font=`italic ${fs}px 'MontXBI'`;const tw=c.measureText(NMt).width;
+  nmWords(c,NMt,px,py,fs,`italic ${fs}px 'MontXBI'`,NAVY,'#fff',fs*.2,'center');
+  c.restore();
+  let th=fs;
+  if(RL){c.save();c.globalAlpha=vis*rl;nmWords(c,RL,px,py+fs*.78,rs,`${rs}px 'RobBold'`,NAVY,'#fff',rs*.28,'center');c.restore();th=fs+rs*1.6}
+  /* flèche : part du bord du texte tourné vers la personne, courbe, pointe à la fin */
+  const ar=P.a*Math.PI/180,dx=Math.cos(ar),dy=Math.sin(ar),len=P.l*Wl*(port?1.7:1),gap=fs*.35;
+  const hw=tw/2+gap,hh=th/2+gap*.2;
+  /* point de départ sur l'ellipse englobante du texte */
+  const sx=px+dx*hw,sy=py+dy*hh+(RL&&dy>0?fs*.55:0);
+  const ex=sx+dx*len,ey=sy+dy*len,mx=(sx+ex)/2-dy*P.c*len,my=(sy+ey)/2+dx*P.c*len;
+  const N=40,pts=[];for(let i=0;i<=N;i++){const u=i/N,a=(1-u)*(1-u),b=2*(1-u)*u,d=u*u;pts.push([a*sx+b*mx+d*ex,a*sy+b*my+d*ey])}
+  const upto=Math.max(1,Math.round(N*draw));
+  const path=n=>{c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<=n;i++)c.lineTo(pts[i][0],pts[i][1])};
+  const hx=ex-mx,hy=ey-my,hl=Math.hypot(hx,hy)||1,ux=hx/hl,uy=hy/hl,hs=len*.16+16*k;
+  const head=()=>{c.beginPath();for(const sg of[-1,1]){const aa=Math.atan2(uy,ux)+Math.PI+sg*.55;c.moveTo(ex,ey);c.lineTo(ex+Math.cos(aa)*hs,ey+Math.sin(aa)*hs)}};
+  c.lineCap='round';c.lineJoin='round';
+  for(const[col,w]of[['#fff',20*k+6],[NAVY,10*k+2]]){c.strokeStyle=col;c.lineWidth=w;path(upto);c.stroke();if(draw>=.97){c.globalAlpha=vis*clamp((draw-.97)/.03);head();c.stroke();c.globalAlpha=vis}}
   c.restore();
 }
-function nmInit(){S.nm=Object.assign({sel:0,bg:false,list:[{n:'Patrick Léal',r:'Journaliste au Télégramme'},{n:'Pierre Jubré',r:'Journaliste au Télégramme'}]},S.nm||{})}
+function nmInit(){S.nm=Object.assign({sel:0,bg:false,list:[{n:'Patrick',r:'Journaliste au Télégramme'},{n:'Pierre',r:'Journaliste au Télégramme'}]},S.nm||{});
+  S.nm.list.forEach((p,i)=>nmFix(p,i))}
+const NM_SL={nmX:['x',100],nmY:['y',100],nmA:['a',1],nmL:['l',1000],nmC:['c',100],nmS:['s',100]};
 function nmFill(){const L=S.nm.list;if(S.nm.sel>=L.length)S.nm.sel=Math.max(0,L.length-1);
   $('nmSel').innerHTML=L.map((p,i)=>`<option value="${i}">${String(p.n||'(vide)').replace(/</g,'&lt;')}</option>`).join('');$('nmSel').value=S.nm.sel;
-  const p=nmCur(S);$('nmName').value=p.n;$('nmRole').value=p.r;$('nmBg').checked=S.nm.bg===true;$('nmDel').disabled=L.length<2}
+  const p=nmCur(S);$('nmName').value=p.n;$('nmRole').value=p.r;$('nmBg').checked=S.nm.bg===true;$('nmSr').checked=p.sr!==false;$('nmDel').disabled=L.length<2;
+  for(const id in NM_SL){const[k,m]=NM_SL[id];$(id).value=p[k]*m}}
 function nmBind(){
   $('nmSel').onchange=e=>{S.nm.sel=+e.target.value;save();nmFill();refresh()};
   $('nmName').oninput=e=>{nmCur(S).n=e.target.value;save();const o=$('nmSel').options[S.nm.sel];if(o)o.textContent=e.target.value||'(vide)';refresh()};
   $('nmRole').oninput=e=>{nmCur(S).r=e.target.value;save();refresh()};
+  $('nmSr').onchange=e=>{nmCur(S).sr=e.target.checked;save();refresh()};
   $('nmBg').onchange=e=>{S.nm.bg=e.target.checked;save();refresh()};
-  $('nmAdd').onclick=()=>{S.nm.list.push({n:'Prénom Nom',r:'Journaliste au Télégramme'});S.nm.sel=S.nm.list.length-1;save();nmFill();refresh()};
-  $('nmDel').onclick=()=>{if(S.nm.list.length<2)return;S.nm.list.splice(S.nm.sel,1);S.nm.sel=0;save();nmFill();refresh()}}
+  for(const id in NM_SL){$(id).oninput=e=>{const[k,m]=NM_SL[id];nmCur(S)[k]=+e.target.value/m;save();refresh()}}
+  $('nmFlip').onclick=()=>{const p=nmCur(S);p.a=(180-p.a+360)%360;p.c=-p.c;save();nmFill();refresh()};
+  $('nmAdd').onclick=()=>{S.nm.list.push(nmFix({n:'Prénom',r:'Journaliste au Télégramme',x:.5,y:.8},0));S.nm.sel=S.nm.list.length-1;save();nmFill();refresh()};
+  $('nmDel').onclick=()=>{if(S.nm.list.length<2)return;S.nm.list.splice(S.nm.sel,1);S.nm.sel=0;save();nmFill();refresh()};
+  /* glisser le nom directement sur l'aperçu */
+  const cv=$('cv');let drag=false;
+  cv.addEventListener('pointerdown',e=>{if(S.mode!=='nom')return;drag=true;cv.setPointerCapture(e.pointerId);mv(e)});
+  const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),p=nmCur(S);p.x=clamp((e.clientX-r.left)/r.width);p.y=clamp((e.clientY-r.top)/r.height);save();nmFill();refresh()};
+  cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointercancel',()=>{drag=false})}
 
 anInit();anBind();nmInit();nmBind();
 /* ============ pictos personnels (SVG) ============ */
