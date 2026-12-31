@@ -137,7 +137,7 @@ body.story.sbprev .sbedit{display:none}
 <div id="app">
 <div id="panel">
   <h1>En Watture<small>Storyboard · notes · incrustations vidéo</small></h1>
-  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab" data-mode="logo" style="flex:1 1 100%">Logo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
+  <div class="tabs"><button class="tab" data-mode="story" style="flex:1 1 100%">Storyboard de la vidéo</button><button class="tab" data-mode="chr" style="flex:1 1 100%">Chrono</button><button class="tab" data-mode="logo" style="flex:1 1 100%">Logo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
 
   <div id="pBandeau">
     <h2>Épreuve</h2>
@@ -250,6 +250,16 @@ body.story.sbprev .sbedit{display:none}
     <label>Dynamisme des entrées</label><select class="dynSel"><option value="0">Calme</option><option value="1">Normal</option><option value="2">Punchy (rapide, rebond, petite rotation)</option></select>
     <label>Durée : <b id="lgDv"></b></label><input type="range" id="lgDur" min="2" max="8" step="0.5">
     <label class="chk"><input type="checkbox" id="lgBg"> Fond gris pour l'aperçu (décoché : transparent)</label>
+  </div>
+  <div id="pChr" style="display:none">
+    <h2>Chrono</h2>
+    <div class="hint">Un chrono en bas à droite avec un anneau qui se remplit, pour la manœuvre par exemple. Il démarre après l'arrivée de la plaque, tourne pendant la durée réglée, puis se fige en vert avec un reflet. Cale le départ sur le début de la manœuvre dans Première Pro. Fond transparent à l'export.</div>
+    <label>Libellé</label><input type="text" id="chLabel" placeholder="Manœuvre">
+    <label>Sens</label><select id="chDir"><option value="up">Chrono qui monte (0 → durée)</option><option value="down">Compte à rebours (durée → 0)</option></select>
+    <label>Durée du chrono : <b id="chDv"></b></label><input type="range" id="chDur" min="5" max="90" step="1">
+    <label class="chk"><input type="checkbox" id="chCs"> Afficher les centièmes</label>
+    <label>Dynamisme des entrées</label><select class="dynSel"><option value="0">Calme</option><option value="1">Normal</option><option value="2">Punchy (rapide, rebond, petite rotation)</option></select>
+    <label class="chk"><input type="checkbox" id="chBg"> Fond gris pour l'aperçu (décoché : transparent)</label>
   </div>
   <div id="pTraj" style="display:none"></div>
   <div id="pStyle">
@@ -811,7 +821,7 @@ function drawFin(c,t,S){
 }
 
 /* ============ rendu ============ */
-function duration(S){return S.mode==='logo'?lgDur(S):S.mode==='nom'?nmDur():S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
+function duration(S){return S.mode==='chr'?chDur(S):S.mode==='logo'?lgDur(S):S.mode==='nom'?nmDur():S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
 function tgLogo(c,Wl,Hl,t,S){
   if(!S.tgOn)return;
   const T=duration(S),p=eb((t-.25)/.5,1.8),q=1-clamp((t-(T-.3))/.3);
@@ -827,8 +837,8 @@ function draw(cv,W,H,t,S){
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
   const k=W>H?W/1920:W/1180;c.scale(k,k);
   const th=themeOf(S),Wl=W/k,Hl=H/k;
-  if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='logo')drawLogoScr(c,Wl,Hl,t,S,th);else if(S.mode==='nom')drawNom(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
-  if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann'&&S.mode!=='nom'&&S.mode!=='logo')tgLogo(c,Wl,Hl,t,S);
+  if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='chr')drawChrono(c,Wl,Hl,t,S);else if(S.mode==='logo')drawLogoScr(c,Wl,Hl,t,S,th);else if(S.mode==='nom')drawNom(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
+  if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann'&&S.mode!=='nom'&&S.mode!=='logo'&&S.mode!=='chr')tgLogo(c,Wl,Hl,t,S);
 }
 
 /* ============ état et interface ============ */
@@ -854,7 +864,7 @@ function info(){const T=duration(snap());$('expInfo').textContent=`Durée : ${T.
 function buildUI(){
   sbInit();icoOpts();epList();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
-  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pTr').style.display=S.mode==='trans'?'':'none';$('pAnn').style.display=S.mode==='ann'?'':'none';$('pNom').style.display=S.mode==='nom'?'':'none';$('pLogo').style.display=S.mode==='logo'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
+  $('pBandeau').style.display=S.mode==='bandeau'?'':'none';$('pFinal').style.display=S.mode==='final'?'':'none';$('pGen').style.display=S.mode==='generique'?'':'none';$('pFin').style.display=S.mode==='fin'?'':'none';$('pStory').style.display=S.mode==='story'?'':'none';$('pTraj').style.display=S.mode==='traj'?'':'none';$('pPres').style.display=S.mode==='pres'?'':'none';$('pTr').style.display=S.mode==='trans'?'':'none';$('pAnn').style.display=S.mode==='ann'?'':'none';$('pNom').style.display=S.mode==='nom'?'':'none';$('pLogo').style.display=S.mode==='logo'?'':'none';$('pChr').style.display=S.mode==='chr'?'':'none';$('pExport').style.display=(S.mode==='story'||S.mode==='traj')?'none':'';$('pStyle').style.display=(S.mode==='generique'||S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo'||S.mode==='chr')?'none':'';$('pLogo').style.display=(S.mode==='fin'||S.mode==='story'||S.mode==='traj'||S.mode==='pres'||S.mode==='trans'||S.mode==='ann'||S.mode==='nom'||S.mode==='logo'||S.mode==='chr')?'none':'';$('addItem').style.display=S.sbIdx!=null?'none':'';$('sbLink').style.display=S.sbIdx!=null?'':'none';
   $('num').value=S.num;$('name').value=S.name;$('icon').value=S.icon;$('note').value=S.note;$('noteR').value=S.note;$('noteTxt').textContent=fmt(+S.note,true);
   document.querySelectorAll('#pos button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.pos));
   $('ftitle').value=S.title;$('autoFinal').checked=S.autoFinal;$('finalNote').value=S.autoFinal?avg():S.finalNote;$('finalNote').disabled=S.autoFinal;
@@ -869,7 +879,7 @@ function buildUI(){
   labels();info();setPreview();
   if(S.mode==='story'){sbPanel();sbRender()}else sbView();
   TJ.show(S.mode==='traj');
-  if(S.mode==='pres')presFill();if(S.mode==='trans'||S.mode==='ann')anFill();if(S.mode==='nom')nmFill();if(S.mode==='logo')lgFill();
+  if(S.mode==='pres')presFill();if(S.mode==='trans'||S.mode==='ann')anFill();if(S.mode==='nom')nmFill();if(S.mode==='logo')lgFill();if(S.mode==='chr')chFill();
 }
 function labels(){const g=S.mode==='generique',y=g&&S.gOut==='yellow';$('expMov').textContent=y?'⬇ Exporter la vidéo MP4 (avec musique)':g?'⬇ Exporter en MOV ProRes 4444 (transparent, avec musique)':'⬇ Exporter en MOV ProRes 4444 (transparent)';$('exp').textContent=y?'Séquence PNG (ZIP)':'Séquence PNG transparente (ZIP)'}
 function tgTxt(){$('tgSt').textContent=Math.round(S.tgS/1.2)+' %';$('tgXt').textContent=Math.round(S.tgX)+' %';$('tgYt').textContent=Math.round(S.tgY)+' %'}
@@ -971,7 +981,7 @@ function makeZip(files){
   parts.push(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cds),u32(off),u16(0));
   return new Blob(parts,{type:'application/zip'});
 }
-const baseOf=st=>st.mode==='logo'?'logo-en-watture':st.mode==='nom'?'nom-'+slug((nmCur(st)||{}).n||'')+'-en-watture':st.mode==='trans'?'transition-en-watture':st.mode==='ann'?'annonce-des-epreuves':st.mode==='pres'?'presentation-'+slug(st.pr&&st.pr.model||st.title):st.mode==='fin'?'ecran-de-fin':st.mode==='generique'?'generique-en-watture':st.mode==='bandeau'?`epreuve${st.num?'-'+st.num:''}-${slug(st.name)}`:`note-finale-${slug(st.title)}`;
+const baseOf=st=>st.mode==='chr'?'chrono-'+slug((st.ch||{}).label||'')+'-en-watture':st.mode==='logo'?'logo-en-watture':st.mode==='nom'?'nom-'+slug((nmCur(st)||{}).n||'')+'-en-watture':st.mode==='trans'?'transition-en-watture':st.mode==='ann'?'annonce-des-epreuves':st.mode==='pres'?'presentation-'+slug(st.pr&&st.pr.model||st.title):st.mode==='fin'?'ecran-de-fin':st.mode==='generique'?'generique-en-watture':st.mode==='bandeau'?`epreuve${st.num?'-'+st.num:''}-${slug(st.name)}`:`note-finale-${slug(st.title)}`;
 const nFrames=(st,fps)=>st.mode==='generique'?Math.round(duration(st)*fps):Math.ceil(duration(st)*fps)+2;
 const slug=s=>(s||'note').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'note';
 let dlUrl=null;
@@ -2114,8 +2124,50 @@ function logoReal(c,cx,y,w,t,S){
 function lgInit(){S.lg=Object.assign({dur:3.5,bg:false},S.lg||{})}
 function lgFill(){$('lgDur').value=S.lg.dur;$('lgDv').textContent=(+S.lg.dur).toFixed(1)+' s';$('lgBg').checked=S.lg.bg===true}
 function lgBind(){$('lgDur').oninput=e=>{S.lg.dur=+e.target.value;save();lgFill();refresh()};$('lgBg').onchange=e=>{S.lg.bg=e.target.checked;save();refresh()}}
+/* ---- chrono : en bas à droite, avec un anneau de progression (pour la manœuvre par exemple) ---- */
+const CH_T0=.9,CH_HOLD=2;
+function chDur(S){const C=S.ch||{};return CH_T0+Math.max(3,Math.min(90,+C.dur||20))+CH_HOLD+.5}
+function drawChrono(c,Wl,Hl,t,S){
+  const C=S.ch,DY=dyn(S),port=Wl<Hl,T=chDur(S),D=Math.max(3,Math.min(90,+C.dur||20));
+  if(C.bg===true){c.fillStyle='#3a3f47';c.fillRect(0,0,Wl,Hl)}
+  const tEnd=CH_T0+D,run=clamp((t-CH_T0)/D),down=C.dir==='down',val=Math.max(0,down?D*(1-run):D*run),done=t>=tEnd;
+  const out=1-clamp((t-(T-.45))/.4),pe=eobk(t*DY.f/.5,DY.o),al=clamp(t*DY.f/.2)*out;if(al<=0)return;
+  const W=port?560:620,H=port?170:190,mr=port?50:80,x=Wl-mr-W,y=Hl-(port?280:90)-H,r=H*.2;
+  const pul=done?Math.max(0,1-(t-tEnd)/.55):0,cx=x+W/2,cy=y+H/2,sc=(.9+.1*Math.min(1,pe))*(1+.05*Math.sin(pul*Math.PI));
+  c.save();c.globalAlpha=al;c.translate(cx+(1-Math.min(1,pe))*140,cy);c.scale(sc,sc);c.translate(-cx,-cy);
+  /* plaque */
+  anRR(c,x,y,W,H,r);c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=24;c.shadowOffsetY=7;c.fillStyle='rgba(19,40,67,.9)';c.fill();c.shadowColor='transparent';
+  c.lineWidth=done?5:2;c.strokeStyle=done?AN_G:'rgba(255,255,255,.28)';c.stroke();
+  c.save();anRR(c,x,y,W,H,r);c.clip();shineBand(c,x,y,W,H,eio((t-.15)*DY.f/.55),.5);shineBand(c,x,y,W,H,eio((t-tEnd)/.5),.6);c.restore();
+  /* chrono (anneau) */
+  const ix=x+H*.5,iy=y+H*.54,ir=H*.27,frac=down?1-run:run;
+  c.lineCap='round';c.lineWidth=H*.07;c.strokeStyle='rgba(255,255,255,.22)';c.beginPath();c.arc(ix,iy,ir,0,Math.PI*2);c.stroke();
+  c.strokeStyle=AN_G;c.beginPath();c.arc(ix,iy,ir,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.001,frac));c.stroke();
+  c.fillStyle='#fff';c.fillRect(ix-H*.05,iy-ir-H*.13,H*.1,H*.05);
+  const ha=-Math.PI/2+Math.PI*2*frac;c.strokeStyle='#fff';c.lineWidth=H*.04;c.beginPath();c.moveTo(ix,iy);c.lineTo(ix+Math.cos(ha)*ir*.72,iy+Math.sin(ha)*ir*.72);c.stroke();
+  /* libellé */
+  const lx=x+H*1.02,aw=W-H*1.02-26;
+  if(C.label){c.font="700 28px 'RobBold'";c.fillStyle='#9fb0d8';c.textAlign='left';c.textBaseline='alphabetic';c.fillText(String(C.label).toUpperCase(),lx,y+H*.3)}
+  /* chiffres : cellules de largeur fixe pour que rien ne bouge */
+  const m=Math.floor(val/60),s=Math.floor(val%60),h=Math.floor(val*100%100),p2=n=>String(n).padStart(2,'0');
+  const fs=H*.5,cw=fs*.58,sm=fs*.62,cw2=sm*.58,cs=C.cs!==false;
+  const cells=[[p2(m)[0],cw,fs],[p2(m)[1],cw,fs],[':',cw*.42,fs],[p2(s)[0],cw,fs],[p2(s)[1],cw,fs]];
+  if(cs)cells.push(['.',cw2*.5,sm],[p2(h)[0],cw2,sm],[p2(h)[1],cw2,sm]);
+  const tw=cells.reduce((a,q)=>a+q[1],0);let px=lx+Math.max(0,(aw-tw)/2);
+  const by=y+H*.84;c.textBaseline='alphabetic';c.textAlign='center';
+  cells.forEach((q,i)=>{c.font=`700 ${q[2]}px 'RobBold'`;c.fillStyle=(i>=5||done)?AN_G:'#fff';c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=8;c.fillText(q[0],px+q[1]/2,by);px+=q[1]});
+  c.restore();
+}
+function chInit(){S.ch=Object.assign({label:'Manœuvre',dir:'up',dur:20,cs:true,bg:false},S.ch||{})}
+function chFill(){const C=S.ch;$('chLabel').value=C.label;$('chDir').value=C.dir;$('chDur').value=C.dur;$('chDv').textContent=C.dur+' s';$('chCs').checked=C.cs!==false;$('chBg').checked=C.bg===true;document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn))}
+function chBind(){
+  const on=e=>{const id=e.target.id,C=S.ch;
+    if(id==='chLabel')C.label=e.target.value;else if(id==='chDir')C.dir=e.target.value;else if(id==='chDur')C.dur=+e.target.value;else if(id==='chCs')C.cs=e.target.checked;else if(id==='chBg')C.bg=e.target.checked;else return;
+    save();chFill();refresh()};
+  $('pChr').addEventListener('input',on);$('pChr').addEventListener('change',on);
+  $('pChr').querySelectorAll('.dynSel').forEach(e=>e.addEventListener('change',ev=>{S.dyn=+ev.target.value;save();chFill();refresh()}))}
 
-anInit();anBind();nmInit();nmBind();lgInit();lgBind();anFill();
+anInit();anBind();nmInit();nmBind();lgInit();lgBind();chInit();chBind();anFill();
 /* ============ pictos personnels (SVG) ============ */
 const MI={};
 function myIcon(key){let m=MI[key];const u=S.ui&&S.ui[key];if(!u)return null;
