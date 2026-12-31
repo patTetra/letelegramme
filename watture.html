@@ -219,6 +219,7 @@ body.story.sbprev .sbedit{display:none}
   <div id="pAnn" style="display:none">
     <h2>Annonce des épreuves</h2>
     <div class="hint">Petites tuiles en bas à droite, qui s'ajoutent à mesure, avec le nom de l'épreuve en gros dessous. Les épreuves viennent de la liste de l'onglet « Une épreuve » (même ordre, mêmes pictos). Durée : <b id="anDur"></b>.</div>
+    <label>Épreuves à afficher, dans cet ordre (coche / ↑ ↓)</label><div id="anList"></div>
     <label class="chk"><input type="checkbox" id="anBg"> Fond gris pour l'aperçu (décoché : fond transparent, à incruster)</label>
   </div>
   <div id="pTraj" style="display:none"></div>
@@ -1908,7 +1909,10 @@ function drawTrans(c,Wl,Hl,t,S){
   c.restore();
 }
 /* ---- annonce des épreuves ---- */
-function anItems(S){return S.items.map((x,i)=>({n:i+1,name:x[0]||'',ic:(x[2]&&x[2]!=='auto')?x[2]:iconGuess(x[0])})).filter(x=>x.name)}
+function anOrd(S){const n=S.items.length;S.an=S.an||{};let o=(S.an.ord||[]).filter(i=>i<n);for(let i=0;i<n;i++)if(!o.includes(i))o.push(i);S.an.ord=o;S.an.off=(S.an.off||[]).filter(i=>i<n);return o}
+function anItems(S){const o=anOrd(S),off=S.an.off;return o.filter(i=>!off.includes(i)).map(i=>{const x=S.items[i];return{n:i+1,name:x[0]||'',ic:(x[2]&&x[2]!=='auto')?x[2]:iconGuess(x[0])}}).filter(x=>x.name)}
+function anList(){const o=anOrd(S),off=S.an.off,box=$('anList');if(!box)return;
+  box.innerHTML=o.map((i,k)=>`<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><input type="checkbox" data-a="chk" data-i="${i}" ${off.includes(i)?'':'checked'}><span style="flex:1;${off.includes(i)?'opacity:.45':''}">${i+1}. ${String(S.items[i][0]||'(sans nom)').replace(/</g,'&lt;')}</span><button class="btn2" style="margin:0;padding:2px 10px;width:auto" data-a="up" data-k="${k}" ${k===0?'disabled':''}>↑</button><button class="btn2" style="margin:0;padding:2px 10px;width:auto" data-a="dn" data-k="${k}" ${k===o.length-1?'disabled':''}>↓</button></div>`).join('')}
 const AN_T0=.5,AN_STEP=1.1;
 function annDur(S){return AN_T0+Math.max(1,anItems(S).length)*AN_STEP+1.6}
 function anRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -1937,14 +1941,14 @@ function drawAnn(c,Wl,Hl,t,S){
     c.shadowColor='transparent';c.fillStyle=AN_G;c.fillRect(Wl-mr-c.measureText(NM).width,by+ts+fs+34,Math.min(c.measureText(NM).width,160)*q,8)}
   c.restore();
 }
-function anInit(){S.tr=Object.assign({dur:1.4,dir:'lr'},S.tr||{});S.an=Object.assign({bg:false},S.an||{})}
-function anFill(){$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;$('anDur').textContent=annDur(S).toFixed(0)+' s'}
+function anInit(){S.tr=Object.assign({dur:1.4,dir:'lr'},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[]},S.an||{})}
+function anFill(){$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
 function anBind(){
   const on=e=>{const id=e.target.id;
     if(id==='trDur')S.tr.dur=+e.target.value;else if(id==='trDir')S.tr.dir=e.target.value;
     else if(id==='anBg')S.an.bg=e.target.checked;else return;
     save();anFill();refresh()};
-  $('pTr').addEventListener('input',on);$('pTr').addEventListener('change',on);$('pAnn').addEventListener('input',on);$('pAnn').addEventListener('change',on)}
+  $('pTr').addEventListener('input',on);$('pTr').addEventListener('change',on);$('pAnn').addEventListener('input',on);$('anList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=+b.dataset.k,o=anOrd(S),j=b.dataset.a==='up'?k-1:k+1;[o[k],o[j]]=[o[j],o[k]];save();anFill();refresh()});$('anList').addEventListener('change',e=>{const c=e.target;if(c.dataset.a!=='chk')return;const i=+c.dataset.i,off=S.an.off;if(c.checked){const x=off.indexOf(i);if(x>=0)off.splice(x,1)}else if(!off.includes(i))off.push(i);save();anFill();refresh()});$('pAnn').addEventListener('change',on)}
 
 anInit();anBind();
 /* ============ pictos personnels (SVG) ============ */
