@@ -298,11 +298,10 @@ body.story.sbprev .sbedit{display:none}
   </div>
   <div id="pCn" style="display:none">
     <h2>Nom de la voiture</h2>
-    <div class="hint">Le nom de la voiture en grand, avec sa version dessous. Le modèle et la version sont les mêmes que dans « Présentation de la voiture » : tu les saisis une seule fois. Fond transparent à l'export.</div>
+    <div class="hint">Le nom de la voiture en grand, avec sa version dessous, dans le même style que « Présentation de la voiture ». Le modèle et la version sont les mêmes que dans « Présentation de la voiture » : tu les saisis une seule fois. Fond transparent à l'export.</div>
     <label>Modèle</label><input type="text" id="cnModel" maxlength="34" placeholder="Le nom affiché en grand">
     <label>Version (facultatif)</label><input type="text" id="cnVer" maxlength="44">
-    <label>Petit texte au-dessus (laisse vide pour le retirer)</label><input type="text" id="cnLab" maxlength="30">
-    <label class="chk"><input type="checkbox" id="cnPic"> Afficher le picto voiture</label>
+    <label>Taille</label><input type="range" id="cnS" min="50" max="200" step="2">
     <label>Emplacement</label><select id="cnPos"><option value="">Personnalisé</option><option value="tl">Haut à gauche</option><option value="ml">Milieu à gauche</option><option value="bl">Bas à gauche</option><option value="c">Au centre</option><option value="tr">Haut à droite</option><option value="br">Bas à droite</option></select>
     <label>Position horizontale</label><input type="range" id="cnX" min="0" max="100" step="0.5">
     <label>Position verticale</label><input type="range" id="cnY" min="0" max="100" step="0.5">
@@ -2377,45 +2376,34 @@ let CN_G={bw:0,bh:0,Wl:1920,Hl:1080,m:70,my:60};
 function drawCarName(c,Wl,Hl,t,S){
   const E=S.cn,P=S.pr||{},DY=dyn(S),port=Wl<Hl,T=cnDur(S),f=DY.f;
   if(E.bg===true){c.fillStyle='#8a9099';c.fillRect(0,0,Wl,Hl)}
-  const model=String(P.model||'').trim(),ver=String(P.ver||'').trim(),lab=String(E.lab||'').trim().toUpperCase();if(!model)return;
-  const ex=clamp((t-(T-.5))/.5),out=1-clamp((t-(T-.5))/.4);
-  const pic=E.pic!==false,ts=port?200:240,NAV='#132843',m=70,my=60,gap=pic?(port?30:50):0;
-  let fs=port?100:124;const avail=port?Wl-2*m:Wl-2*m-(pic?ts+gap:0);
-  c.font=`${fs}px 'MontXBI'`;while(c.measureText(model).width+fs*1.5>avail&&fs>44){fs-=4;c.font=`${fs}px 'MontXBI'`}
-  const tw=c.measureText(model).width,ph=fs*1.5,pw=tw+fs*.9,sk=ph*.2;
-  const ls=Math.max(40,fs*.36);let lw0=0,lh=0,lww=0,sk2=0;
-  if(lab){c.font=`700 ${ls}px 'RobBold'`;lw0=c.measureText(lab).width;lh=ls*1.95;lww=lw0+ls*1.4;sk2=lh*.2}
-  const vf=Math.max(34,fs*.34);let vw0=0,vh=0,vww=0,sk3=0;
-  if(ver){c.font=`700 ${vf}px 'RobBold'`;vw0=c.measureText(ver).width;vh=vf*1.9;vww=vw0+vf*1.4;sk3=vh*.2}
-  const blockH=lh+ph-(lab?4:0)+(ver?vh-4:0),W2=Math.max(pw+2*sk,lab?lww+2*sk2:0,ver?vww+2*sk3:0);
-  const bw=pic?(port?Math.max(ts,W2):ts+gap+W2):W2,bh=pic?(port?ts+gap+blockH:Math.max(ts,blockH)):blockH;
+  const model=String(P.model||'').trim().toUpperCase(),ver=String(P.ver||'').trim();if(!model)return;
+  const ex=clamp((t-(T-.5))/.5),out=1-clamp((t-(T-.5))/.4),m=70,my=60;
+  let fs=(port?118:160)*(+E.s||1);c.font=`italic ${fs}px 'MontBlack'`;while(c.measureText(model).width>Wl-2*m&&fs>40){fs-=4;c.font=`italic ${fs}px 'MontBlack'`}
+  const tw=c.measureText(model).width,vf=fs*.42;let vw=0;if(ver){c.font=`700 ${vf}px 'RobBold'`;vw=c.measureText(ver).width}
+  const bw=Math.max(tw,vw),capH=fs*.74,bh=capH+(ver?vf*1.55:0);
   CN_G={bw,bh,Wl,Hl,m,my};
   const ox=m+clamp(+E.x)*Math.max(0,Wl-2*m-bw),oy=my+clamp(+E.y)*Math.max(0,Hl-2*my-bh);
-  let tx,ty,px,pyN;
-  if(!pic){px=ox;pyN=oy}else if(port){tx=ox;ty=oy;px=ox;pyN=oy+ts+gap}else{tx=ox;ty=oy+(bh-ts)/2;px=ox+ts+gap;pyN=oy+(bh-blockH)/2}
   if(ex>=1)return;
-  c.save();c.globalAlpha=out;c.translate(-ex*ex*(ox+bw+160),0);
-  if(pic){const pe=eobk((t-.05)*f/.5,DY.o);if(pe>0){c.save();c.globalAlpha=out*clamp((t-.05)*f/.15);c.translate(tx+ts/2,ty+ts/2);c.rotate((1-pe)*-DY.r*1.6);const sc=.4+.6*pe;c.scale(sc,sc);c.translate(-ts/2,-ts/2);
-    anRR(c,0,0,ts,ts,ts*.2);c.fillStyle=AN_G;c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=22;c.shadowOffsetY=8;c.fill();c.shadowColor='transparent';
-    const ic=ts*.62;iconAt(c,'car',(ts-ic)/2,(ts-ic)/2,ic,AN_N,AN_G);
-    c.save();anRR(c,0,0,ts,ts,ts*.2);c.clip();shineBand(c,0,0,ts,ts,eio((t-.3)*f/.5),.7);c.restore();c.restore()}}
-  const plate=(x,y,w,h,s,col,t0,fnt,txt,tcol,ital,fsz,shT)=>{const p=eoc((t-t0)*f/.45);if(p<=0)return;c.save();c.beginPath();c.rect(x-20,y-30,(w+2*s+40)*p,h+60);c.clip();
-    parPath(c,x+s,y,w,h,s);c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle=col;c.fill();c.shadowColor='transparent';
-    c.save();parPath(c,x+s,y,w,h,s);c.clip();shineBand(c,x,y,w+s*2,h,eio((t-shT)*f/.5),.5);c.restore();
-    c.globalAlpha=out*clamp((t-t0-.15)*f/.25);nmWords(c,txt,x+s+w/2,y+h/2+fsz*(ital?.03:.04),fsz,fnt,tcol,tcol===NAV?'#fff':'#fff',0,'center',ital);c.restore()};
-  let yy=pyN;
-  if(lab){plate(px,yy,lww,lh,sk2,AN_N,.2,`700 ${ls}px 'RobBold'`,lab,'#fff',0,ls,.5);yy+=lh-4}
-  plate(px,yy,pw,ph,sk,AN_G,.35,`${fs}px 'MontXBI'`,model,NAV,.2,fs,.7);yy+=ph-4;
-  if(ver)plate(px,yy,vww,vh,sk3,AN_N,.55,`700 ${vf}px 'RobBold'`,ver,'#fff',0,vf,.9);
+  c.save();c.translate(-ex*ex*(ox+bw+160),0);
+  const ta=eoc((t-.2)*f/.6);
+  if(ta>0){c.save();c.globalAlpha=ta*out;c.translate((1-ta)*-90,0);
+    c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=22;c.fillStyle='#fff';c.textAlign='left';c.textBaseline='alphabetic';c.font=`italic ${fs}px 'MontBlack'`;c.fillText(model,ox,oy+capH);
+    c.restore()}
+  const tv=eoc((t-.38)*f/.6);
+  if(ver&&tv>0){c.save();c.globalAlpha=tv*out;c.translate((1-tv)*-90,0);c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=18;c.fillStyle=AN_G;c.textAlign='left';c.textBaseline='alphabetic';c.font=`700 ${vf}px 'RobBold'`;c.fillText(ver,ox,oy+capH+vf*1.4);c.restore()}
+  /* reflet qui passe sur le nom */
+  const sh=eio((t-.55)*f/.7);if(sh>0&&sh<1){c.save();c.globalAlpha=out*.55;c.font=`italic ${fs}px 'MontBlack'`;c.textAlign='left';c.textBaseline='alphabetic';
+    const gx=ox-fs+sh*(tw+fs*2),g=c.createLinearGradient(gx-fs*.5,0,gx+fs*.5,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(178,203,30,.95)');g.addColorStop(1,'rgba(255,255,255,0)');
+    c.fillStyle=g;c.fillText(model,ox,oy+capH);c.restore()}
   c.restore();
 }
-function cnInit(){S.cn=Object.assign({lab:"À L'ESSAI",pic:true,dur:4.5,bg:false,x:0,y:.5,pos:'ml'},S.cn||{});S.pr=S.pr||{}}
-function cnFill(){const E=S.cn,P=S.pr||{};$('cnModel').value=P.model||'';$('cnVer').value=P.ver||'';$('cnLab').value=E.lab;$('cnPic').checked=E.pic!==false;$('cnPos').value=EI_POS[E.pos]?E.pos:'';$('cnX').value=E.x*100;$('cnY').value=E.y*100;$('cnDur').value=E.dur;$('cnDv').textContent=(+E.dur).toFixed(1)+' s';$('cnBg').checked=E.bg===true}
+function cnInit(){S.cn=Object.assign({s:1,dur:4.5,bg:false,x:0,y:.5,pos:'ml'},S.cn||{});S.pr=S.pr||{}}
+function cnFill(){const E=S.cn,P=S.pr||{};$('cnModel').value=P.model||'';$('cnVer').value=P.ver||'';$('cnS').value=E.s*100;$('cnPos').value=EI_POS[E.pos]?E.pos:'';$('cnX').value=E.x*100;$('cnY').value=E.y*100;$('cnDur').value=E.dur;$('cnDv').textContent=(+E.dur).toFixed(1)+' s';$('cnBg').checked=E.bg===true}
 function cnBind(){const on=e=>{const id=e.target.id,E=S.cn;
-    if(id==='cnModel')S.pr.model=e.target.value;else if(id==='cnVer')S.pr.ver=e.target.value;else if(id==='cnLab')E.lab=e.target.value;else if(id==='cnPic')E.pic=e.target.checked;
+    if(id==='cnModel')S.pr.model=e.target.value;else if(id==='cnVer')S.pr.ver=e.target.value;else if(id==='cnS')E.s=+e.target.value/100;
     else if(id==='cnPos'){const v=EI_POS[e.target.value];if(!v)return;E.pos=e.target.value;E.x=v[0];E.y=v[1]}else if(id==='cnX'){E.x=+e.target.value/100;E.pos=''}else if(id==='cnY'){E.y=+e.target.value/100;E.pos=''}
     else if(id==='cnDur')E.dur=+e.target.value;else if(id==='cnBg')E.bg=e.target.checked;else return;
-    save();if(id!=='cnModel'&&id!=='cnVer'&&id!=='cnLab')cnFill();refresh()};
+    save();if(id!=='cnModel'&&id!=='cnVer')cnFill();refresh()};
   $('pCn').addEventListener('input',on);$('pCn').addEventListener('change',on);
   const cv=$('cv');let drag=false;const mv=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),G=CN_G,px=(e.clientX-r.left)/r.width*G.Wl,py=(e.clientY-r.top)/r.height*G.Hl,fx=Math.max(1,G.Wl-2*G.m-G.bw),fy=Math.max(1,G.Hl-2*G.my-G.bh);S.cn.x=clamp((px-G.bw/2-G.m)/fx);S.cn.y=clamp((py-G.bh/2-G.my)/fy);S.cn.pos='';save();cnFill();refresh()};
   cv.addEventListener('pointerdown',e=>{if(S.mode!=='cnm')return;drag=true;cv.setPointerCapture(e.pointerId);mv(e)});cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointercancel',()=>{drag=false})}
