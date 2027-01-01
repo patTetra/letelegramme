@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="fr">
-<head>
+<head><script>(function(){var D={hex:'#B2CB1E',rgb:'178,203,30',dark:'#7F9410'},B={hex:'#00A1B6',rgb:'0,161,182',dark:'#00717F'};window.ACC={cur:D,key:''};
+function m(v){if(typeof v!=='string'||ACC.cur===D)return v;var c=ACC.cur;return v.replace(/#b2cb1e/ig,c.hex).replace(/#7f9410/ig,c.dark).replace(/rgba\(\s*178\s*,\s*203\s*,\s*30\s*,/ig,'rgba('+c.rgb+',')}
+try{['fillStyle','strokeStyle','shadowColor'].forEach(function(p){var P=CanvasRenderingContext2D.prototype,d=Object.getOwnPropertyDescriptor(P,p);Object.defineProperty(P,p,{get:d.get,set:function(v){d.set.call(this,m(v))},configurable:true,enumerable:true})});
+var ac=CanvasGradient.prototype.addColorStop;CanvasGradient.prototype.addColorStop=function(o,v){return ac.call(this,o,m(v))}}catch(e){}
+window.setAccent=function(k){ACC.key=k==='b'?'b':'';ACC.cur=k==='b'?B:D;var r=document.documentElement;r.style.setProperty('--g',ACC.cur.hex);r.style.setProperty('--grgb',ACC.cur.rgb);[].forEach.call(document.querySelectorAll('[data-acc]'),function(b){b.classList.toggle('on',b.getAttribute('data-acc')===ACC.key)})};
+try{var st=JSON.parse(localStorage.getItem('atelier-notes-watture')||'{}');if(st.acc==='b')setAccent('b')}catch(e){}
+document.addEventListener('DOMContentLoaded',function(){setAccent(ACC.key)});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-acc]');if(!b)return;var k=b.getAttribute('data-acc');setAccent(k);try{S.acc=ACC.key;save();refresh()}catch(x){}})})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>En Watture – Atelier storyboard et notes</title>
@@ -14,27 +21,30 @@
 html,body{margin:0;height:100%;background:#0c1426;color:#e9ecf2;font:14px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 #app{display:grid;grid-template-columns:400px 1fr;height:100%}
 #panel{overflow:auto;padding:20px 20px 40px;border-right:1px solid #22305a;background:#101a33}
-h1{font:italic 22px 'MontBlack',sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:0 0 14px;color:#B2CB1E}
+h1{font:italic 22px 'MontBlack',sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:0 0 14px;color:var(--g)}
+h1{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.accsw{display:flex;gap:10px}.accsw button{width:32px;height:32px;border-radius:50%;border:3px solid rgba(255,255,255,.25);padding:0;cursor:pointer;flex:none}.accsw button[data-acc=""]{background:var(--g)}.accsw button[data-acc="b"]{background:#00A1B6}.accsw button.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.2)}
+:root{--g:#B2CB1E;--grgb:178,203,30}
 h1 small{display:block;font:600 12px -apple-system,sans-serif;letter-spacing:.14em;color:#8fa0cc;text-transform:uppercase;margin-top:2px}
 h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8fa0cc;margin:22px 0 8px}
 label{display:block;font-size:12px;color:#aab6d6;margin:10px 0 4px}
 input[type=text],input[type=number],select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid #2a3a6a;background:#0a1226;color:#fff;font:inherit}
-input[type=range]{width:100%;accent-color:#B2CB1E}
+input[type=range]{width:100%;accent-color:var(--g)}
 input[type=color]{width:44px;height:34px;padding:0;border:1px solid #2a3a6a;border-radius:8px;background:#0a1226}
 .tabs{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
 .tab{flex:1 1 calc(50% - 6px);padding:10px;border-radius:10px;border:1px solid #2a3a6a;background:#0a1226;color:#aab6d6;cursor:pointer;font:inherit;font-weight:600}
-.tab.on{background:#B2CB1E;color:#162841;border-color:#B2CB1E}
+.tab.on{background:var(--g);color:#162841;border-color:var(--g)}
 .row{display:flex;gap:8px;align-items:center}
 .sw{width:84px;height:42px;border-radius:10px;border:3px solid #2a3a6a;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
 .sw.on{border-color:#fff}
 .pos{display:grid;grid-template-columns:repeat(2,44px);gap:6px}
 .pos button{height:34px;border-radius:8px;border:1px solid #2a3a6a;background:#0a1226;color:#aab6d6;cursor:pointer}
-.pos button.on{background:#B2CB1E;color:#162841}
+.pos button.on{background:var(--g);color:#162841}
 .item{display:grid;grid-template-columns:1fr 70px 32px;gap:6px;margin-bottom:6px}
 .fb{display:grid;grid-template-columns:1fr 36px;gap:6px;margin-bottom:12px}.fb input:first-child{grid-column:1/3}
 .fb button,.item button,.btn2{border-radius:8px;border:1px solid #2a3a6a;background:#0a1226;color:#e9ecf2;cursor:pointer;font:inherit}
 .btn2{padding:9px 12px;width:100%;margin-top:8px}
-.btn{width:100%;padding:13px;border:0;border-radius:12px;background:#B2CB1E;color:#162841;font:800 15px inherit;font-family:inherit;cursor:pointer;margin-top:10px}
+.btn{width:100%;padding:13px;border:0;border-radius:12px;background:var(--g);color:#162841;font:800 15px inherit;font-family:inherit;cursor:pointer;margin-top:10px}
 .btn:disabled,.btn2:disabled{opacity:.5;cursor:wait}
 .chk{display:flex;gap:8px;align-items:center;margin:10px 0 0;color:#cfd6ea;font-size:13px}
 .hint{font-size:12px;color:#8fa0cc;margin-top:6px}
@@ -54,7 +64,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%}
 #bar input[type=range]{flex:1}
 #tl{font-variant-numeric:tabular-nums;color:#8fa0cc;width:96px;text-align:right}
 #prog{height:6px;background:#22305a;border-radius:3px;overflow:hidden;margin-top:10px;display:none}
-#prog i{display:block;height:100%;width:0;background:#B2CB1E}
+#prog i{display:block;height:100%;width:0;background:var(--g)}
 @media(max-width:900px){
  html,body{height:auto}
  #app{display:flex;flex-direction:column;height:auto;min-height:100%}
@@ -71,12 +81,12 @@ body.story #storyMain{display:block}
 body.story #stagewrap,body.story #bar{display:none}
 .sbtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .sbtab{padding:8px 16px;border-radius:10px;border:1px solid #2a3a6a;background:#0a1226;color:#aab6d6;cursor:pointer;font:inherit;font-weight:600}
-.sbtab.on{background:#B2CB1E;color:#162841;border-color:#B2CB1E}
+.sbtab.on{background:var(--g);color:#162841;border-color:var(--g)}
 .sbtl{display:flex;border-radius:10px;overflow:hidden;gap:2px;margin:0 0 14px}
 .sbseg{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;overflow:hidden;padding:8px 2px;font-size:11px;line-height:1.25;text-align:center}
 .sbcard{background:#101a33;border:1px solid #22305a;border-radius:14px;padding:16px;margin-bottom:14px}
 .sbhd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.sbbadge{flex:none;width:38px;height:38px;border-radius:50%;background:#B2CB1E;color:#162841;display:flex;align-items:center;justify-content:center;font:italic 20px 'MontBlack',sans-serif}
+.sbbadge{flex:none;width:38px;height:38px;border-radius:50%;background:var(--g);color:#162841;display:flex;align-items:center;justify-content:center;font:italic 20px 'MontBlack',sans-serif}
 .sbhd input[type=text]{flex:1 1 180px;width:auto;font-weight:700}
 .sbhd .sbname{flex:1 1 180px;font-size:16px}
 .sbhd input.sbdur{flex:none;width:78px;text-align:center}
@@ -89,7 +99,7 @@ textarea{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #2a3a6a;
 .sbf label{margin:0 0 4px}
 .sbnote{display:flex;gap:10px;align-items:center}
 .sbnote input{width:84px}
-.sbgo{margin-top:12px;padding:9px 14px;border-radius:10px;border:1px solid #B2CB1E;background:transparent;color:#B2CB1E;cursor:pointer;font:inherit;font-weight:700}
+.sbgo{margin-top:12px;padding:9px 14px;border-radius:10px;border:1px solid var(--g);background:transparent;color:var(--g);cursor:pointer;font:inherit;font-weight:700}
 @media(max-width:900px){body.story #main{position:static;box-shadow:none;order:0}}
 /* feuilles A4 paysage (aperçu et impression) */
 #sheets{display:none}
@@ -99,7 +109,7 @@ body.story.sbprev .sbedit{display:none}
 .sheet b{font-family:'RobBold',Arial,sans-serif;font-weight:400}
 .sxhead{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm}
 .sxtitle{font:italic 24pt/1 'MontBlack',Arial,sans-serif;text-transform:uppercase;color:#0B1F3A}
-.sxtitle i{font-style:normal;background:#B2CB1E;padding:.5mm 3mm;border-radius:1.5mm;font-size:13pt;vertical-align:middle;margin-left:2mm}
+.sxtitle i{font-style:normal;background:var(--g);padding:.5mm 3mm;border-radius:1.5mm;font-size:13pt;vertical-align:middle;margin-left:2mm}
 .sxsub{font-size:9pt;color:#5A7399;margin-top:1mm}
 .sxmeta{display:flex;flex-wrap:wrap;gap:1.5mm 5mm;justify-content:flex-end;font-size:9pt;max-width:170mm}
 .sxtl{display:flex;gap:.6mm;border-radius:1.5mm;overflow:hidden}
@@ -110,7 +120,7 @@ body.story.sbprev .sbedit{display:none}
 .sxr{display:grid;grid-template-columns:74mm 1fr;gap:5mm;align-items:start;border-top:.3mm solid #C9D5EA;padding-top:2.5mm}
 .sxl p{margin:1mm 0 0;font-size:9pt}
 .sxt{display:flex;align-items:center;gap:2.5mm}
-.sxb{flex:none;width:8mm;height:8mm;border-radius:50%;background:#B2CB1E;color:#0B1F3A;display:flex;align-items:center;justify-content:center;font:italic 12pt 'MontBlack',Arial,sans-serif}
+.sxb{flex:none;width:8mm;height:8mm;border-radius:50%;background:var(--g);color:#0B1F3A;display:flex;align-items:center;justify-content:center;font:italic 12pt 'MontBlack',Arial,sans-serif}
 .sxt h3{margin:0;font:italic 12pt/1.1 'MontBlack',Arial,sans-serif;text-transform:uppercase}
 .sxtc{font-size:7.5pt;color:#5A7399;margin-top:1mm}
 .sxn{margin-top:1.5mm;font-size:9pt;display:flex;align-items:center;gap:2mm}
@@ -136,7 +146,7 @@ body.story.sbprev .sbedit{display:none}
 <body>
 <div id="app">
 <div id="panel">
-  <h1>En Watture<small>Storyboard · notes · incrustations vidéo</small></h1>
+  <h1><span>En Watture</span><span class="accsw"><button type="button" data-acc="" title="Vert" aria-label="Vert"></button><button type="button" data-acc="b" title="Bleu-vert" aria-label="Bleu-vert"></button></span></h1>
   <div class="tabs"><button class="tab" data-mode="thm" style="flex:1 1 100%">Miniature YouTube</button><button class="tab" data-mode="cnm" style="flex:1 1 100%">Nom de la voiture</button><button class="tab" data-mode="ep" style="flex:1 1 100%">Intro d'épreuve</button><button class="tab" data-mode="bdg" style="flex:1 1 100%">Badge</button><button class="tab" data-mode="btn" style="flex:1 1 100%">Boutons (Boostez / Abonnez-vous)</button><button class="tab" data-mode="chr" style="flex:1 1 100%">Chrono</button><button class="tab" data-mode="logo" style="flex:1 1 100%">Logo</button><button class="tab" data-mode="nom" style="flex:1 1 100%">Noms</button><button class="tab" data-mode="ann" style="flex:1 1 100%">Annonce des épreuves</button><button class="tab" data-mode="trans" style="flex:1 1 100%">Transition</button><button class="tab" data-mode="pres" style="flex:1 1 100%">Présentation de la voiture</button><button class="tab" data-mode="traj" style="flex:1 1 100%">Trajet animé (CSV de la voiture)</button><button class="tab on" data-mode="bandeau">Une épreuve</button><button class="tab" data-mode="final">Note finale</button><button class="tab" data-mode="generique">Générique</button><button class="tab" data-mode="fin">Écran de fin</button></div>
 
   <div id="pBandeau">
@@ -412,7 +422,7 @@ body.story.sbprev .sbedit{display:none}
   <button class="btn2" id="expMov">MOV ProRes 4444 (transparent), si besoin</button>
   <button class="btn2" id="still">Image fixe PNG de l'instant affiché</button>
   <div id="prog"><i></i></div>
-  <div class="hint" id="expInfo"></div><div class="hint" id="expMsg" style="color:#B2CB1E"></div>
+  <div class="hint" id="expInfo"></div><div class="hint" id="expMsg" style="color:var(--g)"></div>
 
   <details><summary>Importer dans Première Pro</summary>
   <b>Séquence PNG (ZIP) :</b>
@@ -1061,7 +1071,7 @@ function dl(blob,name){
   const mo=(blob.size/1048576).toFixed(blob.size>1e7?0:1);
   let box=$('dlBox');if(!box){box=document.createElement('div');box.id='dlBox';box.style.cssText='margin-top:8px;display:flex;gap:8px;flex-wrap:wrap';$('expMsg').after(box)}
   box.innerHTML='';
-  const a=document.createElement('a');a.href=url;a.download=name;a.className='btn2';a.style.cssText='padding:10px 14px;text-decoration:none;display:inline-block;color:#162841;background:#B2CB1E;font-weight:800;border-radius:10px';a.textContent='⬇ Enregistrer '+name+' ('+mo+' Mo)';box.appendChild(a);
+  const a=document.createElement('a');a.href=url;a.download=name;a.className='btn2';a.style.cssText='padding:10px 14px;text-decoration:none;display:inline-block;color:#162841;background:var(--g);font-weight:800;border-radius:10px';a.textContent='⬇ Enregistrer '+name+' ('+mo+' Mo)';box.appendChild(a);
   try{const file=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[file]})){const b=document.createElement('button');b.className='btn2';b.style.cssText='padding:10px 14px';b.textContent='Partager / Enregistrer dans Fichiers…';b.onclick=()=>navigator.share({files:[file]}).catch(()=>{});box.appendChild(b)}}catch(_){}
   try{a.click()}catch(_){}
 }
@@ -1730,7 +1740,7 @@ body.traj #trajMain{display:block}
 body.traj #stagewrap,body.traj #bar{display:none}
 .tjcv{width:100%;aspect-ratio:16/9;display:block;border-radius:14px;border:1px solid #22305a;background:repeating-conic-gradient(#1b2748 0 25%,#141e3a 0 50%) 0 0/24px 24px}
 .tjbar{display:flex;gap:10px;align-items:center;margin-top:10px}
-.tjbar button{flex:none;width:46px;height:42px;border-radius:10px;border:0;background:#B2CB1E;color:#162841;font:800 18px inherit;cursor:pointer}
+.tjbar button{flex:none;width:46px;height:42px;border-radius:10px;border:0;background:var(--g);color:#162841;font:800 18px inherit;cursor:pointer}
 .tjbar input{flex:1}.tjbar span{flex:none;min-width:116px;text-align:right;font-variant-numeric:tabular-nums;color:#aab6d6;font-size:13px}
 .tjmk{display:grid;grid-template-columns:76px 1fr 32px;gap:6px;margin-bottom:6px}
 .tjmk button{border-radius:8px;border:1px solid #2a3a6a;background:#0a1226;color:#e9ecf2;cursor:pointer;font:inherit}
@@ -1743,7 +1753,7 @@ const PANEL=`
 <button class="btn2" id="tjLoad" style="margin-top:0">Importer le CSV du trajet…</button><input type="file" id="tjFile" accept=".csv,text/csv,text/plain" hidden>
 <button class="btn2" id="tjLocal" style="display:none">Utiliser le trajet enregistré sur cet appareil</button>
 <div class="tjinfo" id="tjInfo"></div>
-<div class="hint">Pour enregistrer un trajet avec ton téléphone : <a href="enregistreur.html" target="_blank" style="color:#B2CB1E">ouvre l’enregistreur</a>.</div>
+<div class="hint">Pour enregistrer un trajet avec ton téléphone : <a href="enregistreur.html" target="_blank" style="color:var(--g)">ouvre l’enregistreur</a>.</div>
 <label>Durée de l'animation (secondes)</label><input type="number" id="tjDur" min="5" max="600" step="1">
 <div class="hint" id="tjFac"></div>
 <label>Position dans la vidéo</label><select id="tjCorner"><option value="br">Bas droite</option><option value="bl">Bas gauche</option><option value="tr">Haut droite</option><option value="tl">Haut gauche</option></select>
@@ -1760,7 +1770,7 @@ const PANEL=`
 <h2>Export</h2>
 <div class="hint" style="margin:0 0 6px">Le fichier est en plein cadre avec fond transparent : tu le poses sur la piste au-dessus de la vidéo, sans rien régler.</div>
 <label>Définition (celle de ta vidéo)</label><select id="tjRes"><option value="1280">1280 × 720</option><option value="1920" selected>1920 × 1080</option><option value="3840">3840 × 2160</option></select>
-<button class="btn2" id="tjZip" style="display:none;background:#B2CB1E;color:#162841;font-weight:800;border:0;padding:13px">⬇ Séquence PNG transparente (ZIP, 30 i/s)</button>
+<button class="btn2" id="tjZip" style="display:none;background:var(--g);color:#162841;font-weight:800;border:0;padding:13px">⬇ Séquence PNG transparente (ZIP, 30 i/s)</button>
 <button class="btn2" id="tjMov" style="display:none">Vidéo MOV transparente, si besoin</button>
 <button class="btn2" id="tjStill">Image fixe (PNG)</button>
 <div class="tjmsg" id="tjMsg"></div><div id="tjDl" style="margin-top:6px"></div>
@@ -1804,7 +1814,7 @@ function setData(txt,fromUser){
   a=0;playing=false;save();fillUI();redraw();return true}
 function dlLink(blob,name){
   const url=URL.createObjectURL(blob),box=E('tjDl');box.innerHTML='';
-  const l=document.createElement('a');l.href=url;l.download=name;l.textContent='⬇ Télécharger '+name;l.style.cssText='display:block;padding:10px 14px;text-align:center;text-decoration:none;color:#162841;background:#B2CB1E;font-weight:800;border-radius:10px';box.appendChild(l);try{l.click()}catch(_){}}
+  const l=document.createElement('a');l.href=url;l.download=name;l.textContent='⬇ Télécharger '+name;l.style.cssText='display:block;padding:10px 14px;text-align:center;text-decoration:none;color:#162841;background:var(--g);font-weight:800;border-radius:10px';box.appendChild(l);try{l.click()}catch(_){}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let tileGiveUp=false;
 async function renderFrame(ctx,W,H,aa){render(ctx,W,H,aa,{still:true});if((st.bg==='carte'||st.bg==='clair')&&!tileGiveUp&&pend>0){let i=0;for(;i<60&&pend>0;i++){await sleep(100);render(ctx,W,H,aa,{still:true})}if(pend>0)tileGiveUp=true}}
@@ -2534,7 +2544,7 @@ function icoBind(){
 
 icoBind();
 /* ============ liste des épreuves déjà créées (modifiables) ============ */
-(function(){const st=document.createElement('style');st.textContent='.eplist{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.epchip{padding:7px 10px;border-radius:8px;border:1px solid #2a3a6a;background:#0a1226;color:#e9ecf2;cursor:pointer;font:inherit;font-size:13px;text-align:left}.epchip.on{background:#B2CB1E;color:#162841;border-color:#B2CB1E;font-weight:700}';document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');st.textContent='.eplist{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.epchip{padding:7px 10px;border-radius:8px;border:1px solid #2a3a6a;background:#0a1226;color:#e9ecf2;cursor:pointer;font:inherit;font-size:13px;text-align:left}.epchip.on{background:var(--g);color:#162841;border-color:var(--g);font-weight:700}';document.head.appendChild(st)})();
 function epList(){const box=$('epList');if(!box)return;
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   box.innerHTML=S.items.length?S.items.map((it,i)=>`<button class="epchip${S.sbIdx===i?' on':''}" data-ep="${i}">${i+1}. ${esc(it[0]||'Sans titre')}</button>`).join(''):'<span class="hint" style="margin:0">Aucune épreuve ajoutée pour le moment.</span>';
