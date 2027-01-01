@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head><script>(function(){function mk(h){var n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,k=.71;return{hex:h,rgb:r+','+g+','+b,dark:'#'+[r,g,b].map(function(v){return('0'+Math.round(v*k).toString(16)).slice(-2)}).join('').toUpperCase()}}
-var LIST=['#B2CB1E','#9CD426','#9ED51E','#9CD767','#8CCF2B','#9CDA9B','#82D076'].map(mk),D=LIST[0];window.ACC={cur:D,key:D.hex,list:LIST};
+var LIST=['#B2CB1E','#9CD426','#9ED51E','#9CD767','#8CCF2B','#9CDA9B','#82D076','#63D693'].map(mk),D=LIST[0];window.ACC={cur:D,key:D.hex,list:LIST};
 function m(v){if(typeof v!=='string'||ACC.cur===D)return v;var c=ACC.cur;return v.replace(/#b2cb1e/ig,c.hex).replace(/#7f9410/ig,c.dark).replace(/rgba\(\s*178\s*,\s*203\s*,\s*30\s*,/ig,'rgba('+c.rgb+',')}
 try{['fillStyle','strokeStyle','shadowColor'].forEach(function(p){var P=CanvasRenderingContext2D.prototype,d=Object.getOwnPropertyDescriptor(P,p);Object.defineProperty(P,p,{get:d.get,set:function(v){d.set.call(this,m(v))},configurable:true,enumerable:true})});
 var ac=CanvasGradient.prototype.addColorStop;CanvasGradient.prototype.addColorStop=function(o,v){return ac.call(this,o,m(v))}}catch(e){}
