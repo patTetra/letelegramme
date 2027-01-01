@@ -213,6 +213,8 @@ body.story.sbprev .sbedit{display:none}
     <label>Zoom : <b id="prZv"></b></label><input type="range" id="prZoom" min="100" max="200" step="1">
     <label>Cadrage horizontal</label><input type="range" id="prOx" min="-50" max="50" step="1">
     <label>Cadrage vertical</label><input type="range" id="prOy" min="-50" max="50" step="1">
+    <label>Opacité des fonds bleus (cartes) : <b id="prCv"></b></label><input type="range" id="prCa" min="0" max="100" step="1">
+    <label>Opacité du voile sombre sur la photo : <b id="prVv"></b></label><input type="range" id="prVo" min="0" max="100" step="1">
     <h2>Caractéristiques</h2>
     <label>Longueur (m)</label><input type="text" id="prLen" maxlength="8">
     <label>Largeur (m)</label><input type="text" id="prWid" maxlength="8">
@@ -1946,6 +1948,7 @@ function prIcon(c,k,cx,cy,p,S){
 }
 function drawPres(c,Wl,Hl,t,S){
   const P=S.pr,T=presDur(S),A=1-clamp((t-(T-.6))/.5),port=Wl<Hl,sp=prSpecs(P);
+  const CA=clamp((P.ca===undefined?58:P.ca)/100),VO=clamp((P.vo===undefined?100:P.vo)/100);
   /* photo */
   if(P.bg!==false){
     c.save();c.globalAlpha=A*clamp(t/.6);
@@ -1953,8 +1956,8 @@ function drawPres(c,Wl,Hl,t,S){
     if(im){const z=(P.zoom||100)/100*(1+.05*clamp(t/T)),sc=Math.max(Wl/im.width,Hl/im.height)*z,w=im.width*sc,h=im.height*sc,mx=(w-Wl)/2,my=(h-Hl)/2;
       c.drawImage(im,(Wl-w)/2-clamp((P.ox||0)/100*Wl,-mx,mx),(Hl-h)/2-clamp((P.oy||0)/100*Hl,-my,my),w,h)}
     else{c.fillStyle='#0c1426';c.fillRect(0,0,Wl,Hl)}
-    let g=c.createLinearGradient(0,Hl*.42,0,Hl);g.addColorStop(0,'rgba(8,16,34,0)');g.addColorStop(1,'rgba(8,16,34,.82)');c.fillStyle=g;c.fillRect(0,Hl*.42,Wl,Hl*.58);
-    g=c.createLinearGradient(0,0,0,Hl*.3);g.addColorStop(0,'rgba(8,16,34,.55)');g.addColorStop(1,'rgba(8,16,34,0)');c.fillStyle=g;c.fillRect(0,0,Wl,Hl*.3);
+    let g=c.createLinearGradient(0,Hl*.42,0,Hl);g.addColorStop(0,'rgba(8,16,34,0)');g.addColorStop(1,`rgba(8,16,34,${.82*VO})`);c.fillStyle=g;c.fillRect(0,Hl*.42,Wl,Hl*.58);
+    g=c.createLinearGradient(0,0,0,Hl*.3);g.addColorStop(0,`rgba(8,16,34,${.55*VO})`);g.addColorStop(1,'rgba(8,16,34,0)');c.fillStyle=g;c.fillRect(0,0,Wl,Hl*.3);
     c.restore();
   }
   /* titre */
@@ -1976,7 +1979,7 @@ function drawPres(c,Wl,Hl,t,S){
     if(pe<=0)return;
     const x=port?70:70+i*(cw+gap),y=port?Hl-90-(n-i)*(ch+gap)+gap:Hl-70-ch;
     c.save();c.globalAlpha=pe*A;if(port)c.translate((1-pe)*-120,0);else c.translate(0,(1-pe)*50);
-    prr(c,x,y,cw,ch,26);c.fillStyle='rgba(8,16,34,.58)';c.fill();c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.13)';c.stroke();
+    prr(c,x,y,cw,ch,26);c.fillStyle=`rgba(8,16,34,${CA})`;c.fill();c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.13)';c.stroke();
     /* icône */
     c.save();prIcon(c,s.k,port?x+105:x+cw/2,port?y+ch/2:y+86,pi,S);c.restore();
     /* texte */
@@ -1998,15 +2001,15 @@ function drawPres(c,Wl,Hl,t,S){
 /* ---- interface ---- */
 const PRMAP={prModel:'model',prVer:'ver',prLen:'len',prWid:'wid',prSeats:'seats',prRng:'rng',prPlug:'plug',prKw:'kw'};
 function presInit(){
-  S.pr=Object.assign({model:'',ver:'',len:'4,07',wid:'1,83',seats:'5',rng:'430',plug:'ccs',kw:'100',photo:'',zoom:100,ox:0,oy:0,bg:true},S.pr||{});
+  S.pr=Object.assign({model:'',ver:'',len:'4,07',wid:'1,83',seats:'5',rng:'430',plug:'ccs',kw:'100',photo:'',zoom:100,ox:0,oy:0,bg:true,ca:58,vo:100},S.pr||{});
 }
-function presLabels(){$('prZv').textContent=S.pr.zoom+' %';$('prDur').textContent=presDur(S).toFixed(0)+' s'}
-function presFill(){const P=S.pr;for(const[id,k]of Object.entries(PRMAP))$(id).value=P[k]||'';$('prBg').checked=P.bg!==false;$('prZoom').value=P.zoom;$('prOx').value=P.ox;$('prOy').value=P.oy;presLabels()}
+function presLabels(){$('prZv').textContent=S.pr.zoom+' %';$('prCv').textContent=S.pr.ca+' %';$('prVv').textContent=S.pr.vo+' %';$('prDur').textContent=presDur(S).toFixed(0)+' s'}
+function presFill(){const P=S.pr;for(const[id,k]of Object.entries(PRMAP))$(id).value=P[k]||'';$('prBg').checked=P.bg!==false;$('prZoom').value=P.zoom;$('prOx').value=P.ox;$('prOy').value=P.oy;$('prCa').value=P.ca;$('prVo').value=P.vo;presLabels()}
 function presBind(){
   const on=e=>{const id=e.target.id,P=S.pr;
     if(PRMAP[id])P[PRMAP[id]]=e.target.value;
     else if(id==='prBg')P.bg=e.target.checked;
-    else if(id==='prZoom')P.zoom=+e.target.value;else if(id==='prOx')P.ox=+e.target.value;else if(id==='prOy')P.oy=+e.target.value;
+    else if(id==='prZoom')P.zoom=+e.target.value;else if(id==='prOx')P.ox=+e.target.value;else if(id==='prOy')P.oy=+e.target.value;else if(id==='prCa')P.ca=+e.target.value;else if(id==='prVo')P.vo=+e.target.value;
     else return;
     save();presLabels();refresh()};
   $('pPres').addEventListener('input',on);$('pPres').addEventListener('change',on);
