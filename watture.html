@@ -179,6 +179,7 @@ body.story.sbprev .sbedit{display:none}
     <label class="chk"><input type="checkbox" id="autoFinal"> Note finale = moyenne : <b id="avgTxt"></b></label>
     <input type="number" id="finalNote" min="0" max="5" step="0.1" style="margin-top:6px">
     <label>Phrase de verdict (vide = automatique)</label><input type="text" id="verdict" maxlength="26">
+    <label class="chk"><input type="checkbox" id="finCircle"> Seulement le cercle de la note (ni logo, ni tableau)</label>
     <label class="chk"><input type="checkbox" id="logo"> Afficher le logo « En Watture »</label>
     <label>Saison</label><input type="text" id="season" maxlength="14">
     <label class="chk"><input type="checkbox" id="dim"> Assombrir l'image et rayons en fond</label>
@@ -637,14 +638,14 @@ function drawBandeau(c,Wl,Hl,t,S,th){
 }
 
 /* ============ fiche finale ============ */
-function tF_(S){const n=S.items.length,rowT=i=>.9+i*.5,tD0=.9+n*.5+.5,dC=2.4,tHit=tD0+dC;return{n,rowT,tD0,dC,tHit,T:tHit+.3+3.4+.7}}
+function tF_(S){const n=S.finCircle?0:S.items.length,rowT=i=>.9+i*.5,tD0=.9+n*.5+.5,dC=2.4,tHit=tD0+dC;return{n,rowT,tD0,dC,tHit,T:tHit+.3+3.4+.7}}
 function drawFinal(c,Wl,Hl,t,S,th){
-  const{n,rowT,tD0,dC,tHit,T}=tF_(S),L=Wl>Hl,fin=S.finalNote;
+  const{n,rowT,tD0,dC,tHit,T}=tF_(S),L=Wl>Hl,fin=S.finalNote,CO=!!S.finCircle;
   const fadeIn=eoc(t/.5),out=1-eio((t-(T-.7))/.7),tau=t-tHit;
   const lw=L?940:Math.min(940,Wl-120),lx=L?110:(Wl-lw)/2;
   const logoOn=S.logo,ly=logoOn?(L?270:300):(L?120:150);
   const rowH=Math.min(96,(Hl-ly-210)/Math.max(n,1)),headH=130,lh=headH+Math.max(n,1)*rowH+36;
-  const R=250,cx=L?Wl-110-R-30:Wl/2,cy=L?Hl/2-10:ly+lh+120+R;
+  const R=250,cx=CO?Wl/2:L?Wl-110-R-30:Wl/2,cy=CO?Hl/2-40:L?Hl/2-10:ly+lh+120+R;
   const val=t<tD0?0:fin*clamp((t-tD0)/dC),done=t>=tHit;
   if(S.dim){
     c.fillStyle=`rgba(10,22,55,${.55*fadeIn*out})`;c.fillRect(0,0,Wl,Hl);
@@ -652,8 +653,9 @@ function drawFinal(c,Wl,Hl,t,S,th){
     for(let i=0;i<20;i++){c.rotate(Math.PI/10);c.beginPath();c.moveTo(0,0);c.lineTo(Hl+Wl,-90);c.lineTo(Hl+Wl,90);c.closePath();c.fill()}c.restore();
   }
   c.save();c.globalAlpha=out;
-  if(logoOn){const lgw=L?420:500;logoReal(c,L?lx+300:Wl/2,L?28:36,lgw,t,S)}
+  if(logoOn&&!CO){const lgw=L?420:500;logoReal(c,L?lx+300:Wl/2,L?28:36,lgw,t,S)}
   /* carte des épreuves */
+  if(!CO){
   const p=eb((t-.1)/.6,1.4),slide=-(lx+lw+200)*(1-p),sk=24;
   c.save();c.translate(slide,0);panel(c,lx,ly,lw,lh,sk,th);
   c.save();c.fillStyle=NAVY;para(c,lx+30,ly+22,lw-60,86,16);c.fill();
@@ -672,6 +674,7 @@ function drawFinal(c,Wl,Hl,t,S,th){
     c.restore();
   });
   c.restore();
+  }
   /* médaillon de la note */
   const bp=eb((t-(tD0-.6))/.5,2),k=clamp((t-tD0)/dC);
   const shk=tau<0?(t>tD0?k*k*8:0):Math.exp(-8*tau)*14,sx=Math.sin(t*70)*shk,sy=Math.cos(t*83)*shk;
@@ -962,7 +965,7 @@ function buildUI(){
   $('num').value=S.num;$('name').value=S.name;$('icon').value=S.icon;$('note').value=S.note;$('noteR').value=S.note;$('noteTxt').textContent=fmt(+S.note,true);
   document.querySelectorAll('#pos button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.pos));
   $('ftitle').value=S.title;$('autoFinal').checked=S.autoFinal;$('finalNote').value=S.autoFinal?avg():S.finalNote;$('finalNote').disabled=S.autoFinal;
-  $('avgTxt').textContent=fmt(avg(),true);$('verdict').value=S.verdict;$('dim').checked=S.dim;$('logo').checked=S.logo;$('season').value=S.season;
+  $('avgTxt').textContent=fmt(avg(),true);$('verdict').value=S.verdict;$('dim').checked=S.dim;$('finCircle').checked=!!S.finCircle;$('logo').checked=S.logo;$('season').value=S.season;
   $('custom').value=S.custom||'#B2CB1E';$('style').value=S.style;$('fmt').value=S.fmt;$('fps').value=S.fps;$('pbg').value=S.pbg;$('stage').classList.remove('bg1','bg2');if(S.pbg)$('stage').classList.add(S.pbg);
   $('themes').innerHTML=Object.entries(TH).map(([k,v])=>`<div class="sw ${(S.theme===k)?'on':''}" data-t="${k}" style="background:${v.panel};color:${v.ink};box-shadow:inset 0 0 0 4px ${S.custom||YEL}">${v.n}</div>`).join('');
   $('items').innerHTML=S.items.map((it,i)=>`<div class="item"><input type="text" data-i="${i}" data-k="0" value="${String(it[0]).replace(/"/g,'&quot;')}"><input type="number" min="0" max="5" step="0.5" data-i="${i}" data-k="1" value="${it[1]??''}"><button data-del="${i}">✕</button></div>`).join('');
@@ -989,7 +992,7 @@ $('pos').onclick=e=>{if(e.target.dataset.p)upd('pos',e.target.dataset.p,true)};
 $('themes').onclick=e=>{const el=e.target.closest('.sw');if(el)upd('theme',el.dataset.t,true)};
 $('custom').oninput=e=>{S.custom=e.target.value;save();buildUI();t=0;refresh()};
 $('style').onchange=e=>upd('style',e.target.value);
-$('dim').onchange=e=>upd('dim',e.target.checked);
+$('dim').onchange=e=>upd('dim',e.target.checked);$('finCircle').onchange=e=>upd('finCircle',e.target.checked);
 $('logo').onchange=e=>upd('logo',e.target.checked);
 const tgUpd=(k,v)=>{S[k]=v;save();tgTxt();refresh()};
 $('tgOn').onchange=e=>tgUpd('tgOn',e.target.checked);$('tgW').onchange=e=>tgUpd('tgW',e.target.value);
