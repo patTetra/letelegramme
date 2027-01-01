@@ -233,6 +233,8 @@ body.story.sbprev .sbedit{display:none}
     <h2>Annonce des épreuves</h2>
     <div class="hint">Petites tuiles en bas à droite, qui s'ajoutent à mesure, avec le nom de l'épreuve en gros dessous. Les épreuves viennent de la liste de l'onglet « Une épreuve » (même ordre, mêmes pictos). Durée : <b id="anDur"></b>.</div>
     <label>Dynamisme des entrées</label><select class="dynSel"><option value="0">Calme</option><option value="1">Normal</option><option value="2">Punchy (rapide, rebond, petite rotation)</option></select>
+    <label>Taille de l'annonce (tuiles et nom) : <b id="anSv"></b></label><input type="range" id="anSz" min="50" max="200" step="5">
+    <div class="hint">S'applique à toutes les épreuves. L'annonce reste calée en bas à droite ; si toutes les tuiles ne tiennent plus dans l'image, la taille est limitée automatiquement.</div>
     <label>Épreuves à afficher, dans cet ordre (coche / ↑ ↓)</label><div id="anList"></div>
     <label class="chk"><input type="checkbox" id="anBg"> Fond gris pour l'aperçu (décoché : fond transparent, à incruster)</label>
   </div>
@@ -2055,34 +2057,34 @@ function dyn(S){const d=S.dyn===undefined?2:S.dyn;return DYN[Math.max(0,Math.min
 function shineBand(c,x,y,w,h,u,a){if(!(u>0&&u<1))return;const bw=Math.max(h*.9,70),cx=x-bw+(w+bw*2)*u,sl=h*.3;
   const g=c.createLinearGradient(cx-bw/2,0,cx+bw/2,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,`rgba(255,255,255,${a||.55})`);g.addColorStop(1,'rgba(255,255,255,0)');
   c.save();c.fillStyle=g;c.beginPath();c.moveTo(cx-bw/2+sl,y);c.lineTo(cx+bw/2+sl,y);c.lineTo(cx+bw/2-sl,y+h);c.lineTo(cx-bw/2-sl,y+h);c.closePath();c.fill();c.restore()}
-function anNameInfo(c,e,port,mr,Wl){let fs=port?64:78;const NM=e.name.toUpperCase(),mw=Wl-mr*2;c.font=`italic ${fs}px 'MontXBI'`;while(c.measureText(NM).width>mw&&fs>30){fs-=2;c.font=`italic ${fs}px 'MontXBI'`}return{fs,NM,w:c.measureText(NM).width}}
+function anNameInfo(c,e,port,mr,Wl,z){z=z||1;let fs=Math.round((port?64:78)*z);const NM=e.name.toUpperCase(),mw=Wl-mr*2;c.font=`italic ${fs}px 'MontXBI'`;while(c.measureText(NM).width>mw&&fs>30*z){fs-=2;c.font=`italic ${fs}px 'MontXBI'`}return{fs,NM,w:c.measureText(NM).width}}
 function drawAnn(c,Wl,Hl,t,S){
-  const A=S.an||{},it=anItems(S),n=it.length,T=annDur(S),port=Wl<Hl,out=1-clamp((t-(T-.5))/.4);
+  const A=S.an||{},it=anItems(S),n=it.length,T=annDur(S),port=Wl<Hl,out=1-clamp((t-(T-.5))/.4),zr=clamp((A.sz||100)/100,.4,2.2),z=Math.min(zr,(Wl-(Wl<Hl?50:80)-30)/Math.max(1,n*(Wl<Hl?96:112)+(n-1)*(Wl<Hl?12:14)));
   if(A.bg===true){c.fillStyle='#3a3f47';c.fillRect(0,0,Wl,Hl)}
   if(!n)return;
-  const DY=dyn(S),ts=port?96:112,gap=port?12:14,mr=port?50:80,by=port?Hl-400:Hl-300,tw=n*ts+(n-1)*gap,x0=Wl-mr-tw;
+  const DY=dyn(S),ts0=port?96:112,ts=ts0*z,gap=(port?12:14)*z,mr=port?50:80,B0=ts0+12+(port?64:78)+82,by=(port?Hl-400:Hl-300)+B0*(1-z),tw=n*ts+(n-1)*gap,x0=Wl-mr-tw;
   c.save();c.globalAlpha=out;
   it.forEach((e,i)=>{
     const t0=AN_T0+i*AN_STEP,pe=eobk((t-t0)*DY.f/.45,DY.o),al=clamp((t-t0)*DY.f/.2);if(al<=0)return;
     const cur=t>=t0&&t<t0+AN_STEP||(i===n-1&&t>=t0),x=x0+i*(ts+gap);
-    c.save();c.globalAlpha=out*al;c.translate(x+ts/2,by+ts/2+(1-pe)*40);c.rotate((1-pe)*DY.r*-1);const sc=.5+.5*pe;c.scale(sc,sc);c.translate(-ts/2,-ts/2);
-    anRR(c,0,0,ts,ts,ts*.22);c.fillStyle=cur?AN_G:'rgba(255,255,255,.95)';c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=16;c.shadowOffsetY=5;c.fill();c.shadowColor='transparent';
+    c.save();c.globalAlpha=out*al;c.translate(x+ts/2,by+ts/2+(1-pe)*40*z);c.rotate((1-pe)*DY.r*-1);const sc=.5+.5*pe;c.scale(sc,sc);c.translate(-ts/2,-ts/2);
+    anRR(c,0,0,ts,ts,ts*.22);c.fillStyle=cur?AN_G:'rgba(255,255,255,.95)';c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=16*z;c.shadowOffsetY=5*z;c.fill();c.shadowColor='transparent';
     const ic=ts*.62;iconAt(c,e.ic,(ts-ic)/2,(ts-ic)/2,ic,AN_N,cur?AN_G:'#fff');
     c.save();anRR(c,0,0,ts,ts,ts*.22);c.clip();shineBand(c,0,0,ts,ts,eio((t-t0-.12)/.4),.7);c.restore();
     c.restore();
   });
   /* nom en cours : sur une plaque qui s'agrandit (ou se réduit) selon la longueur du texte, avec un reflet qui la traverse */
   let k=-1;for(let i=0;i<n;i++)if(t>=AN_T0+i*AN_STEP)k=i;
-  if(k>=0){const e=it[k],t0=AN_T0+k*AN_STEP,q=eoc((t-t0-.1)*DY.f/.35),I=anNameInfo(c,e,port,mr,Wl),fs=I.fs,NM=I.NM,
-      Ip=k>0?anNameInfo(c,it[k-1],port,mr,Wl):null,wPrev=Ip?Ip.w:I.w*.35,qw=eoc((t-t0)*DY.f/.4),w=wPrev+(I.w-wPrev)*qw,
-      padX=fs*.5,pr=Wl-mr+padX*.8,pl=Wl-mr-w-padX,pt=by+ts+12,ph=fs+82;
+  if(k>=0){const e=it[k],t0=AN_T0+k*AN_STEP,q=eoc((t-t0-.1)*DY.f/.35),I=anNameInfo(c,e,port,mr,Wl,z),fs=I.fs,NM=I.NM,
+      Ip=k>0?anNameInfo(c,it[k-1],port,mr,Wl,z):null,wPrev=Ip?Ip.w:I.w*.35,qw=eoc((t-t0)*DY.f/.4),w=wPrev+(I.w-wPrev)*qw,
+      padX=fs*.5,pr=Wl-mr+padX*.8,pl=Wl-mr-w-padX,pt=by+ts+12*z,ph=fs+82*z;
     c.font=`italic ${fs}px 'MontXBI'`;
     c.save();c.globalAlpha=out*clamp((t-t0)/.15+(k>0?1:0));
     anRR(c,pl,pt,pr-pl,ph,ph*.22);c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=22;c.shadowOffsetY=6;c.fillStyle='rgba(19,40,67,.9)';c.fill();c.shadowColor='transparent';
     c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.28)';c.stroke();
     c.save();anRR(c,pl,pt,pr-pl,ph,ph*.22);c.clip();shineBand(c,pl,pt,pr-pl,ph,eio((t-t0-.08)*DY.f/.5),.5);c.restore();c.restore();
     c.globalAlpha=out*q;c.textAlign='right';c.textBaseline='alphabetic';
-    c.fillStyle='#fff';c.fillText(NM,Wl-mr+(1-q)*40,by+ts+fs+34);}
+    c.fillStyle='#fff';c.fillText(NM,Wl-mr+(1-q)*40*z,by+ts+fs+34*z);}
   c.restore();
 }
 function icoExtra(){
@@ -2103,13 +2105,13 @@ function icoExtra(){
 function anInit(){icoExtra();if(S.mode==='story'){S.mode='ep';save()}
   if(S.itemsV!==3){const old=S.items||[],NEW=[['Pierre qui roule','car'],['Pente-côte','hill'],['Pied au plancher','gauge'],['Braquage en ville','wheel'],['Bébé à bord','seat'],['Courses en sacs','trunk'],['Ça déménage','box'],['Prise de courant','plug']];
     S.items=NEW.map(n=>{const o=old.find(x=>x[0]===n[0]);return[n[0],o?o[1]:null,n[1]]});S.itemsV=3;if(S.ei)S.ei.sel=0;try{save()}catch(e){}}if(S.dyn===undefined)S.dyn=2;if(S.custom){S.custom='';save()}  /* plus de couleur d'accent au choix : tout est au vert du logo */
-  S.tr=Object.assign({dur:1.4,dir:'lr',logo:false},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[]},S.an||{})}
-function anFill(){document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn));$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trLogo').checked=S.tr.logo===true;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
+  S.tr=Object.assign({dur:1.4,dir:'lr',logo:false},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[],sz:100},S.an||{})}
+function anFill(){document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn));$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trLogo').checked=S.tr.logo===true;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;$('anSz').value=S.an.sz;$('anSv').textContent=S.an.sz+' %';anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
 function anBind(){
   document.querySelectorAll('.dynSel').forEach(e=>e.addEventListener('change',ev=>{S.dyn=+ev.target.value;save();anFill();refresh()}));
   const on=e=>{const id=e.target.id;
     if(id==='trDur')S.tr.dur=+e.target.value;else if(id==='trDir')S.tr.dir=e.target.value;else if(id==='trLogo')S.tr.logo=e.target.checked;
-    else if(id==='anBg')S.an.bg=e.target.checked;else return;
+    else if(id==='anBg')S.an.bg=e.target.checked;else if(id==='anSz')S.an.sz=+e.target.value;else return;
     save();anFill();refresh()};
   $('pTr').addEventListener('input',on);$('pTr').addEventListener('change',on);$('pAnn').addEventListener('input',on);$('anList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=+b.dataset.k,o=anOrd(S),j=b.dataset.a==='up'?k-1:k+1;[o[k],o[j]]=[o[j],o[k]];save();anFill();refresh()});$('anList').addEventListener('change',e=>{const c=e.target;if(c.dataset.a!=='chk')return;const i=+c.dataset.i,off=S.an.off;if(c.checked){const x=off.indexOf(i);if(x>=0)off.splice(x,1)}else if(!off.includes(i))off.push(i);save();anFill();refresh()});$('pAnn').addEventListener('change',on)}
 /* ---- noms : style affiche (nom en gras + flèche dessinée à la main qui pointe vers la personne) ---- */
