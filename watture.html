@@ -430,14 +430,16 @@ body.story.sbprev .sbedit{display:none}
   <div id="prog"><i></i></div>
   <div class="hint" id="expInfo"></div><div class="hint" id="expMsg" style="color:var(--g)"></div>
 
-  <details><summary>Importer dans Première Pro</summary>
-  <b>Séquence PNG (ZIP) :</b>
-  <ol><li>Double-clique sur le ZIP pour le décompresser.</li>
-  <li><b>Fichier ▸ Importer</b> (Cmd + I), entre dans le dossier et clique <b>une seule fois sur la 1ʳᵉ image</b>.</li>
-  <li>Coche <b>Séquence d'images</b> en bas de la fenêtre (bouton <b>Options</b> si besoin), puis <b>Importer</b>.</li>
-  <li>Clic droit sur le clip dans le panneau Projet ▸ <b>Modifier ▸ Interpréter le métrage</b> : <b>Conformer à</b> 30.</li>
-  <li>Glisse le clip sur la piste au-dessus de ta vidéo.</li></ol>
-  <div class="hint">Choisis une définition égale à celle de ta séquence (3840 × 2160 pour du 4K).</div>
+  <details open><summary>Importer dans Première Pro</summary>
+  <b>Séquence PNG (ZIP), fond transparent :</b>
+  <ol><li>Décompresse le ZIP.</li>
+  <li><b>Fichier ▸ Importer</b> (Cmd/Ctrl + I), ouvre le dossier et clique <b>une seule fois sur la 1ʳᵉ image</b>.</li>
+  <li>Coche <b>Séquence d'images</b> en bas de la fenêtre, puis <b>Ouvrir / Importer</b>.</li>
+  <li>Clic droit sur le clip (panneau Projet) ▸ <b>Modifier ▸ Interpréter le métrage</b> : <b>Conformer à 30 i/s</b>.</li>
+  <li>Glisse le clip sur une piste <b>au-dessus</b> de ta vidéo (V2, V3…) et cale son début là où l'écran doit arriver.</li>
+  <li>Pour l'épreuve suivante : duplique le clip, puis clic droit ▸ <b>Remplacer le métrage</b> et choisis l'autre séquence.</li></ol>
+  <div class="hint">Le fond gris de l'aperçu n'est jamais exporté. Pour le MOV ProRes 4444, un seul fichier à importer : pas de case « Séquence d'images ». Astuce : le PNG ne se lit bien qu'en qualité de lecture pleine (1/1).</div>
+  <div class="hint">Vérifie que la définition choisie plus haut correspond à celle de ta séquence Première Pro (1920 × 1080 ou 3840 × 2160).</div>
   </details>
   </div>
 </div>
