@@ -229,10 +229,11 @@ body.story.sbprev .sbedit{display:none}
   </div>
   <div id="pTr" style="display:none">
     <h2>Transition</h2>
-    <div class="hint">Bandes diagonales vertes, bleu marine et blanches qui balaient l'écran. L'export est sur fond transparent : pose-la entre deux plans, le changement de plan se fait au moment où l'écran est couvert (milieu de l'animation).</div>
+    <div class="hint">Le même balayage que la fin du générique : une bande diagonale verte avec ses liserés bleu marine qui traverse l'écran. L'export est sur fond transparent : pose-la entre deux plans, le changement de plan se fait au moment où l'écran est couvert (milieu de l'animation).</div>
     <label>Durée : <b id="trDv"></b></label><input type="range" id="trDur" min="0.8" max="3" step="0.1">
     <label>Sens</label><select id="trDir"><option value="lr">De gauche à droite</option><option value="rl">De droite à gauche</option></select>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="trLogo"> Logo (entier) au centre, sur la bande bleue</label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="trCover"> Couvrir tout l'écran au milieu (pour changer de plan dessous)</label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="trLogo"> Logo (entier) au centre, sur la bande</label>
   </div>
   <div id="pAnn" style="display:none">
     <h2>Annonce des épreuves</h2>
@@ -2036,23 +2037,24 @@ function trDur(S){return Math.max(.8,Math.min(3,+(S.tr&&S.tr.dur)||1.4))}
 /* bandes diagonales contiguës (de l'avant vers l'arrière) : [part de la longueur, couleur] */
 const TR_BANDS=[[.07,AN_G],[.025,'#ffffff'],[.50,AN_N],[.025,'#ffffff'],[.22,AN_G],[.03,'#ffffff'],[.15,AN_N]];
 function drawTrans(c,Wl,Hl,t,S){
-  const T=trDur(S),p=clamp(t/T),dir=(S.tr&&S.tr.dir)==='rl'?-1:1,sk=Hl*.55,L=(Wl+sk)*1.6;
+  /* même balayage que la fin du générique : bande diagonale verte, liserés marine (45 px derrière, 90 px devant) et filet vert */
+  const T=trDur(S),dir=(S.tr&&S.tr.dir)==='rl'?-1:1,cover=!(S.tr&&S.tr.cover===false),sk=Hl*.28,sc=Hl/1080,span=Wl+1300*sc;
+  const lagR=cover?.86:.2,Ts=T/(1+lagR),lag=Ts*lagR;
+  const pl=clamp(t/Ts),pt=clamp((t-lag)/Ts);
+  const xl=-500*sc+eio(pl)*span,xt=-500*sc+eio(pt)*span;
   c.save();c.beginPath();c.rect(0,0,Wl,Hl);c.clip();
   if(dir<0){c.translate(Wl,0);c.scale(-1,1)}
-  const f=eio(p)*(Wl+sk+L)-0;   /* bord avant du bloc ; le bloc occupe [f-L, f] */
-  let x=f;
-  for(const[w,col]of TR_BANDS){
-    const bw=w*L,x1=x,x0=x-bw-1.5;x-=bw;
-    if(x1<-sk||x0>Wl+sk)continue;
-    c.fillStyle=col;c.beginPath();c.moveTo(x0-sk,Hl);c.lineTo(x0,0);c.lineTo(x1,0);c.lineTo(x1-sk,Hl);c.closePath();c.fill();
+  if(pt<1){
+    const bp=(x0,x1,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(x0,0);c.lineTo(x1,0);c.lineTo(x1-sk,Hl);c.lineTo(x0-sk,Hl);c.closePath();c.fill()};
+    bp(xt,xl,AN_N);bp(xt+45*sc,xl-90*sc,AN_G);bp(xl-80*sc,xl-66*sc,AN_G);
   }
   c.restore();
-  /* logo entier au centre : visible tant que la bande bleu marine couvre sa zone */
+  /* logo entier au centre : visible tant que la bande couvre sa zone */
   if(S.tr&&S.tr.logo){let im;try{im=LG_IM}catch(e){im=null}
     if(im&&im[0].ok&&im[1].ok){
-      const w=Wl>Hl?Wl*.42:Wl*.74,h=w*935.68/1866.48,hw=w*.16;
-      const xa=f-.595*L-sk/2,xb=f-.095*L-sk/2,m=Math.min(Wl/2-hw-xa,xb-(Wl/2+hw)),a=clamp(m/(Wl*.22));
-      if(a>0){const sc=.9+.1*eoc(a);c.save();c.globalAlpha=a;c.translate(Wl/2,Hl/2);c.scale(sc,sc);c.drawImage(im[0].img,-w/2,-h/2,w,h);c.drawImage(im[1].img,-w/2,-h/2,w,h);c.restore()}
+      const w=Wl>Hl?Wl*.42:Wl*.74,h=w*935.68/1866.48,hw=w*.16,mx=dir>0?xt:Wl-xl,Mx=dir>0?xl:Wl-xt;
+      const m=Math.min(Wl/2-hw-(mx-sk/2)-45*sc,(Mx-sk/2)-90*sc-(Wl/2+hw)),a=clamp(m/(Wl*.12));
+      if(a>0&&pt<1){const s2=.9+.1*eoc(a);c.save();c.globalAlpha=a;c.translate(Wl/2,Hl/2);c.scale(s2,s2);c.drawImage(im[0].img,-w/2,-h/2,w,h);c.drawImage(im[1].img,-w/2,-h/2,w,h);c.restore()}
     }}
 }
 /* ---- annonce des épreuves ---- */
@@ -2122,11 +2124,11 @@ function anInit(){icoExtra();if(S.mode==='story'){S.mode='ep';save()}
   if(S.itemsV!==3){const old=S.items||[],NEW=[['Pierre qui roule','car'],['Pente-côte','hill'],['Pied au plancher','gauge'],['Braquage en ville','wheel'],['Bébé à bord','seat'],['Courses en sacs','trunk'],['Ça déménage','box'],['Prise de courant','plug']];
     S.items=NEW.map(n=>{const o=old.find(x=>x[0]===n[0]);return[n[0],o?o[1]:null,n[1]]});S.itemsV=3;if(S.ei)S.ei.sel=0;try{save()}catch(e){}}if(S.dyn===undefined)S.dyn=2;if(S.custom){S.custom='';save()}  /* plus de couleur d'accent au choix : tout est au vert du logo */
   S.tr=Object.assign({dur:1.4,dir:'lr',logo:false},S.tr||{});S.an=Object.assign({bg:false,ord:[],off:[],sz:100},S.an||{})}
-function anFill(){document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn));$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trLogo').checked=S.tr.logo===true;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;$('anSz').value=S.an.sz;$('anSv').textContent=S.an.sz+' %';anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
+function anFill(){document.querySelectorAll('.dynSel').forEach(e=>e.value=String(S.dyn));$('trDur').value=S.tr.dur;$('trDir').value=S.tr.dir;$('trLogo').checked=S.tr.logo===true;$('trCover').checked=S.tr.cover!==false;$('trDv').textContent=(+S.tr.dur).toFixed(1)+' s';$('anBg').checked=S.an.bg===true;$('anSz').value=S.an.sz;$('anSv').textContent=S.an.sz+' %';anList();$('anDur').textContent=annDur(S).toFixed(0)+' s'}
 function anBind(){
   document.querySelectorAll('.dynSel').forEach(e=>e.addEventListener('change',ev=>{S.dyn=+ev.target.value;save();anFill();refresh()}));
   const on=e=>{const id=e.target.id;
-    if(id==='trDur')S.tr.dur=+e.target.value;else if(id==='trDir')S.tr.dir=e.target.value;else if(id==='trLogo')S.tr.logo=e.target.checked;
+    if(id==='trDur')S.tr.dur=+e.target.value;else if(id==='trDir')S.tr.dir=e.target.value;else if(id==='trLogo')S.tr.logo=e.target.checked;else if(id==='trCover')S.tr.cover=e.target.checked;
     else if(id==='anBg')S.an.bg=e.target.checked;else if(id==='anSz')S.an.sz=+e.target.value;else return;
     save();anFill();refresh()};
   $('pTr').addEventListener('input',on);$('pTr').addEventListener('change',on);$('pAnn').addEventListener('input',on);$('anList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=+b.dataset.k,o=anOrd(S),j=b.dataset.a==='up'?k-1:k+1;[o[k],o[j]]=[o[j],o[k]];save();anFill();refresh()});$('anList').addEventListener('change',e=>{const c=e.target;if(c.dataset.a!=='chk')return;const i=+c.dataset.i,off=S.an.off;if(c.checked){const x=off.indexOf(i);if(x>=0)off.splice(x,1)}else if(!off.includes(i))off.push(i);save();anFill();refresh()});$('pAnn').addEventListener('change',on)}
