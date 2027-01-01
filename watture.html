@@ -371,6 +371,12 @@ body.story.sbprev .sbedit{display:none}
     <div class="row"><input type="color" id="fBand"><span class="hint" style="margin:0">bande et étiquette</span></div>
     <div class="row" style="margin-top:8px"><input type="color" id="fInk"><span class="hint" style="margin:0">textes de la bande</span></div>
     <div class="row" style="margin-top:8px"><input type="color" id="fTabInk"><span class="hint" style="margin:0">texte de l'étiquette</span></div>
+    <h2>Comme sur l'exemple</h2>
+    <label class="chk"><input type="checkbox" id="fTabKo"> Texte de l'étiquette transparent (découpé, on voit la vidéo à travers)</label>
+    <label class="chk"><input type="checkbox" id="fPast"> Pastille T qui apparaît à gauche</label>
+    <label>Taille de la pastille : <b id="fPsT"></b></label><input type="range" id="fPs" min="120" max="500" step="2">
+    <label>Position horizontale de la pastille</label><input type="range" id="fPx" min="0" max="65" step="0.5">
+    <label>Position verticale de la pastille</label><input type="range" id="fPy" min="0" max="100" step="0.5">
     <label>Durée totale : <b id="fDurT"></b></label><input type="range" id="fDur" min="4" max="20" step="0.5">
     <div class="hint">Le fond est transparent : place l'export sur la piste au-dessus de la fin de ta vidéo. Export en MOV ProRes 4444 (comme les autres incrustations). 1920 × 1080 ou 3840 × 2160.</div>
   </div>
@@ -896,9 +902,18 @@ function drawFin(c,t,S){
     c.font="71px 'RobBold'";const tw=c.measureText(S.fTab||'').width,TW=tw+123,TY=472,TH=90,x=BX-TW*tp;
     c.save();c.beginPath();c.rect(0,0,BX,H);c.clip();
     c.fillStyle=band;c.fillRect(x,TY,TW+2,TH);
-    c.fillStyle=tabInk;c.textAlign='left';c.textBaseline='alphabetic';c.fillText(S.fTab||'',x+71,TY+TH/2+25);
+    c.textAlign='left';c.textBaseline='alphabetic';
+    if(S.fTabKo!==false){c.save();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fillText(S.fTab||'',x+71,TY+TH/2+25);c.restore()}
+    else{c.fillStyle=tabInk;c.fillText(S.fTab||'',x+71,TY+TH/2+25)}
     c.restore();
   }
+  /* pastille T (rond rouge avec le T blanc) qui apparaît à gauche, comme sur l'exemple */
+  if(S.fPast!==false){const pp=eb((t-1.1)/.45,1.9)*(1-eio((t-te)/.55));
+    if(pp>.01){const d=+S.fPs||296,px=(S.fPx===undefined?10:+S.fPx)/100*W,py=(S.fPy===undefined?27:+S.fPy)/100*H,cx=clamp(px,d/2,BX-d/2),cy=clamp(py,d/2,H-d/2),u=d/150*.78;
+      c.save();c.translate(cx,cy);c.scale(pp,pp);c.fillStyle=band;c.beginPath();c.arc(0,0,d/2,0,7);c.fill();
+      c.fillStyle='#fff';c.translate(-75*u,-75*u);c.scale(u,u);
+      [[38,33,74],[38,57,74],[62,81,27],[62,106,27]].forEach(r=>{c.beginPath();c.rect(r[0]+(75-75),r[1],r[2],11.5);c.fill()});
+      c.restore()}}
   /* crédits */
   const Ly=finLayout(c,S),vanish=1-clamp((t-(te+.4))/.08);
   Ly.items.forEach((o,i)=>{
@@ -965,7 +980,7 @@ function buildUI(){
   $('items').innerHTML=S.items.map((it,i)=>`<div class="item"><input type="text" data-i="${i}" data-k="0" value="${String(it[0]).replace(/"/g,'&quot;')}"><input type="number" min="0" max="5" step="0.5" data-i="${i}" data-k="1" value="${it[1]??''}"><button data-del="${i}">✕</button></div>`).join('');
   $('tgOn').checked=S.tgOn;$('tgW').value=S.tgW||'';$('tgS').value=S.tgS;$('tgX').value=S.tgX;$('tgY').value=S.tgY;tgTxt();
   document.querySelectorAll('.gp').forEach(b=>{const k=b.dataset.k,P=S.gP[k];b.querySelector('.gname').value=k==='pierre'?S.gNameL:S.gNameR;b.querySelector('.gz').value=P.zoom;b.querySelector('.gx').value=P.ox;b.querySelector('.gy').value=P.oy;b.querySelector('.gzt').textContent=Math.round(P.zoom)+' %'});
-  $('gSeason').value=S.season;[0,1,2].forEach(i=>$('gT'+i).value=S.gTag[i]||'');[0,1,2].forEach(i=>$('gC'+i).value=S.gCars[i]||'');$('fTab').value=S.fTab;$('fBand').value=S.fBand;$('fInk').value=S.fInk;$('fTabInk').value=S.fTabInk;$('fDur').value=S.fDur;$('fDurT').textContent=S.fDur+' s';
+  $('gSeason').value=S.season;[0,1,2].forEach(i=>$('gT'+i).value=S.gTag[i]||'');[0,1,2].forEach(i=>$('gC'+i).value=S.gCars[i]||'');$('fTab').value=S.fTab;$('fBand').value=S.fBand;$('fInk').value=S.fInk;$('fTabInk').value=S.fTabInk;$('fTabKo').checked=S.fTabKo!==false;$('fPast').checked=S.fPast!==false;$('fPs').value=S.fPs||296;$('fPsT').textContent=(S.fPs||296)+' px';$('fPx').value=S.fPx===undefined?10:S.fPx;$('fPy').value=S.fPy===undefined?27:S.fPy;$('fDur').value=S.fDur;$('fDurT').textContent=S.fDur+' s';
   $('fBlocks').innerHTML=S.fBlocks.map((b,i)=>`<div class="fb"><input type="text" data-fi="${i}" data-fk="0" placeholder="Titre (ex. Montage)" value="${String(b[0]).replace(/"/g,'&quot;')}"><input type="text" data-fi="${i}" data-fk="1" placeholder="Texte en gras" value="${String(b[1]).replace(/"/g,'&quot;')}"><button data-fdel="${i}">✕</button></div>`).join('');
   labels();info();setPreview();
   if(S.mode==='story'){sbPanel();sbRender()}else sbView();
@@ -1049,6 +1064,8 @@ const fStill=()=>{playing=false;$('play').textContent='▶';t=Math.min(3.5,durat
 const fSave=()=>{save();fStill();refresh();info()};
 $('fTab').oninput=e=>{S.fTab=e.target.value;fSave()};
 ['fBand','fInk','fTabInk'].forEach(k=>$(k).oninput=e=>{S[k]=e.target.value;fSave()});
+$('fTabKo').onchange=e=>{S.fTabKo=e.target.checked;fSave()};$('fPast').onchange=e=>{S.fPast=e.target.checked;fSave()};
+['fPs','fPx','fPy'].forEach(k=>$(k).oninput=e=>{S[k]=+e.target.value;$('fPsT').textContent=(S.fPs||296)+' px';fSave()});
 $('fDur').oninput=e=>{S.fDur=+e.target.value;$('fDurT').textContent=S.fDur+' s';save();info();refresh()};
 $('fBlocks').oninput=e=>{const i=e.target.dataset.fi,k=e.target.dataset.fk;if(i===undefined)return;S.fBlocks[+i][+k]=e.target.value;fSave()};
 $('fBlocks').onclick=e=>{if(e.target.dataset.fdel!==undefined){S.fBlocks.splice(+e.target.dataset.fdel,1);buildUI();fSave()}};
