@@ -59,6 +59,7 @@ details ol{padding-left:18px}
   background:conic-gradient(#3a3f4b 25%,#2a2e38 0 50%,#3a3f4b 0 75%,#2a2e38 0) 0 0/28px 28px}
 #stage.bg1{background:linear-gradient(180deg,#5bb4f0 0%,#a9d8f5 45%,#5a6a78 46%,#2d3540 100%)}
 #stage.bg2{background:#e7e9ee}
+#stage.sq{aspect-ratio:1/1;width:min(100cqw,100cqh);height:auto}
 #stage.portrait{aspect-ratio:9/16;width:min(100cqw,100cqh*9/16);height:auto}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%}
 #bar{display:flex;gap:12px;align-items:center}
@@ -180,6 +181,7 @@ body.story.sbprev .sbedit{display:none}
     <input type="number" id="finalNote" min="0" max="5" step="0.1" style="margin-top:6px">
     <label>Phrase de verdict (vide = automatique)</label><input type="text" id="verdict" maxlength="26">
     <label class="chk"><input type="checkbox" id="finCircle"> Seulement le cercle de la note (ni logo, ni tableau)</label>
+    <div class="hint">Export carré (1080 × 1080), fond transparent, sans flash ni rayons : tu le places et le redimensionnes où tu veux dans Première Pro, rien ne dépasse autour du cercle.</div>
     <label class="chk"><input type="checkbox" id="logo"> Afficher le logo « En Watture »</label>
     <label>Saison</label><input type="text" id="season" maxlength="14">
     <label class="chk"><input type="checkbox" id="dim"> Assombrir l'image et rayons en fond</label>
@@ -645,9 +647,9 @@ function drawFinal(c,Wl,Hl,t,S,th){
   const lw=L?940:Math.min(940,Wl-120),lx=L?110:(Wl-lw)/2;
   const logoOn=S.logo,ly=logoOn?(L?270:300):(L?120:150);
   const rowH=Math.min(96,(Hl-ly-210)/Math.max(n,1)),headH=130,lh=headH+Math.max(n,1)*rowH+36;
-  const R=250,cx=CO?Wl/2:L?Wl-110-R-30:Wl/2,cy=CO?Hl/2-40:L?Hl/2-10:ly+lh+120+R;
+  const R=250,cx=CO?Wl/2:L?Wl-110-R-30:Wl/2,cy=CO?Hl/2-60:L?Hl/2-10:ly+lh+120+R;
   const val=t<tD0?0:fin*clamp((t-tD0)/dC),done=t>=tHit;
-  if(S.dim){
+  if(S.dim&&!CO){
     c.fillStyle=`rgba(10,22,55,${.55*fadeIn*out})`;c.fillRect(0,0,Wl,Hl);
     c.save();c.globalAlpha=.14*fadeIn*out;c.translate(cx,cy);c.rotate(t*(.25+.5*clamp((t-tD0)/dC)));c.fillStyle=th.accent;
     for(let i=0;i<20;i++){c.rotate(Math.PI/10);c.beginPath();c.moveTo(0,0);c.lineTo(Hl+Wl,-90);c.lineTo(Hl+Wl,90);c.closePath();c.fill()}c.restore();
@@ -694,8 +696,8 @@ function drawFinal(c,Wl,Hl,t,S,th){
   }
   /* éclair vert, signature de la série */
   if(tau>-.1){const bs=eoe((tau+.1)/.7);c.save();c.translate(cx+R*.78,cy-R*.8);c.rotate(.2+Math.sin(tau*4)*.08);c.scale(bs,bs);boltPath(c,170);c.fillStyle=YEL;c.fill();c.lineWidth=12;c.strokeStyle=NAVY;c.lineJoin='round';c.stroke();c.restore()}
-  shock(c,cx,cy,tau,'#ffffff');shock(c,cx,cy,tau-.14,th.accent);
-  confetti(c,cx,cy,tau,{n:fin>=4.5?150:100,seed:11,cols:[th.accent,'#ffffff',LIME,SKY,NAVY],speed:[500,1500],size:[16,34],life:2.6,g:1100});
+  if(CO){c.save();c.translate(cx,cy);c.scale(.6,.6);c.translate(-cx,-cy)}shock(c,cx,cy,tau,'#ffffff');shock(c,cx,cy,tau-.14,th.accent);if(CO)c.restore();
+  confetti(c,cx,cy,tau,CO?{n:fin>=4.5?110:80,seed:11,cols:[th.accent,'#ffffff',LIME,SKY,NAVY],speed:[600,1200],size:[12,26],life:2.2,g:0}:{n:fin>=4.5?150:100,seed:11,cols:[th.accent,'#ffffff',LIME,SKY,NAVY],speed:[500,1500],size:[16,34],life:2.6,g:1100});
   /* verdict sur coup de surligneur */
   const vs=eb((tau-.3)/.45,2.2),vt=(S.verdict||VERD(fin)).toUpperCase();
   if(tau>.3&&vs>.01){
@@ -705,7 +707,7 @@ function drawFinal(c,Wl,Hl,t,S,th){
     stext(c,vt,0,0,vsz,{fill:NAVY,font:"'MontBI'",align:'center'});c.restore();
   }
   c.restore();
-  if(tau>=0&&tau<.3){c.fillStyle=`rgba(255,255,255,${.8*(1-tau/.3)})`;c.fillRect(0,0,Wl,Hl)}
+  if(!CO&&tau>=0&&tau<.3){c.fillStyle=`rgba(255,255,255,${.8*(1-tau/.3)})`;c.fillRect(0,0,Wl,Hl)}
 }
 
 /* ============ générique animé (10 s) ============ */
@@ -920,7 +922,7 @@ function drawFin(c,t,S){
 /* ============ rendu ============ */
 function duration(S){return S.mode==='thm'?3:S.mode==='cnm'?cnDur(S):S.mode==='ep'?eiDur(S):S.mode==='bdg'?bdDur(S):S.mode==='btn'?btDur(S):S.mode==='chr'?chDur(S):S.mode==='logo'?lgDur(S):S.mode==='nom'?nmDur():S.mode==='trans'?trDur(S):S.mode==='ann'?annDur(S):S.mode==='pres'?presDur(S):S.mode==='fin'?Math.max(4,+S.fDur||6):S.mode==='generique'?10:S.mode==='bandeau'?tB(S).T:tF_(S).T}
 function tgLogo(c,Wl,Hl,t,S){
-  if(!S.tgOn)return;
+  if(!S.tgOn||(S.mode==='final'&&S.finCircle))return;
   const T=duration(S),p=eb((t-.25)/.5,1.8),q=1-clamp((t-(T-.3))/.3);
   if(p<=0||q<=0)return;
   const s=+S.tgS||120,cx=clamp(S.tgX/100*Wl,s/2,Wl-s/2),cy=clamp(S.tgY/100*Hl,s/2,Hl-s/2),u=s/150;
@@ -932,7 +934,7 @@ function tgLogo(c,Wl,Hl,t,S){
 }
 function draw(cv,W,H,t,S){
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
-  const k=W>H?W/1920:W/1180;c.scale(k,k);
+  const k=W>H?W/1920:W===H?W/1080:W/1180;c.scale(k,k);
   const th=themeOf(S),Wl=W/k,Hl=H/k;
   if(S.mode==='generique')GEN.draw(c,t,S,()=>tgLogo(c,Wl,Hl,t,S));else if(S.mode==='fin')drawFin(c,t,S);else if(S.mode==='pres')drawPres(c,Wl,Hl,t,S);else if(S.mode==='thm')drawThumb(c,Wl,Hl,t,S);else if(S.mode==='cnm')drawCarName(c,Wl,Hl,t,S);else if(S.mode==='ep')drawEpIntro(c,Wl,Hl,t,S);else if(S.mode==='bdg')drawBadge(c,Wl,Hl,t,S);else if(S.mode==='btn')drawButtons(c,Wl,Hl,t,S);else if(S.mode==='chr')drawChrono(c,Wl,Hl,t,S);else if(S.mode==='logo')drawLogoScr(c,Wl,Hl,t,S,th);else if(S.mode==='nom')drawNom(c,Wl,Hl,t,S);else if(S.mode==='trans')drawTrans(c,Wl,Hl,t,S);else if(S.mode==='ann')drawAnn(c,Wl,Hl,t,S);else if(S.mode==='bandeau')drawBandeau(c,Wl,Hl,t,S,th);else drawFinal(c,Wl,Hl,t,S,th);
   if(S.mode!=='generique'&&S.mode!=='fin'&&S.mode!=='pres'&&S.mode!=='trans'&&S.mode!=='ann'&&S.mode!=='nom'&&S.mode!=='logo'&&S.mode!=='chr'&&S.mode!=='ep'&&S.mode!=='cnm'&&S.mode!=='thm'&&S.mode!=='bdg'&&S.mode!=='btn')tgLogo(c,Wl,Hl,t,S);
@@ -952,8 +954,8 @@ function snap(){const o={...S};o.note=clamp(+S.note||0,0,5);o.items=S.items.map(
 
 let t=0,playing=true,last=performance.now();
 const cv=$('cv');
-function size(){let[w,h]=S.fmt.split('x').map(Number);if(S.mode==='thm')return[1280,720];if((S.mode==='generique'||S.mode==='fin')&&h>w){w=1920;h=1080}return[w,h]}
-function setPreview(){const[w,h]=size();$('stage').classList.toggle('portrait',h>w);cv.width=h>w?540:960;cv.height=h>w?960:540}
+function size(){let[w,h]=S.fmt.split('x').map(Number);if(S.mode==='thm')return[1280,720];if(S.mode==='final'&&S.finCircle){const q=(w>=3840||h>=3840)?2160:1080;return[q,q]}if((S.mode==='generique'||S.mode==='fin')&&h>w){w=1920;h=1080}return[w,h]}
+function setPreview(){const[w,h]=size();$('stage').classList.toggle('portrait',h>w);$('stage').classList.toggle('sq',h===w);cv.width=h===w?720:h>w?540:960;cv.height=h===w?720:h>w?960:540}
 function refresh(){if(S.mode==='story'||S.mode==='traj')return;draw(cv,cv.width,cv.height,t,snap());const T=duration(snap());$('tl').textContent=t.toFixed(1)+' / '+T.toFixed(1)+' s';$('scrub').value=Math.round(t/T*1000)}
 function frame(now){const dt=(now-last)/1000;last=now;if(playing){t+=dt;const T=duration(snap());if(t>T+.8)t=0;refresh()}requestAnimationFrame(frame)}
 function info(){const T=duration(snap());$('expInfo').textContent=`Durée : ${T.toFixed(1)} s · ${Math.ceil(T*(+S.fps))+2} images · ${S.fmt.replace('x',' × ')}`}
@@ -992,7 +994,7 @@ $('pos').onclick=e=>{if(e.target.dataset.p)upd('pos',e.target.dataset.p,true)};
 $('themes').onclick=e=>{const el=e.target.closest('.sw');if(el)upd('theme',el.dataset.t,true)};
 $('custom').oninput=e=>{S.custom=e.target.value;save();buildUI();t=0;refresh()};
 $('style').onchange=e=>upd('style',e.target.value);
-$('dim').onchange=e=>upd('dim',e.target.checked);$('finCircle').onchange=e=>upd('finCircle',e.target.checked);
+$('dim').onchange=e=>upd('dim',e.target.checked);$('finCircle').onchange=e=>{upd('finCircle',e.target.checked);setPreview();refresh();info()};
 $('logo').onchange=e=>upd('logo',e.target.checked);
 const tgUpd=(k,v)=>{S[k]=v;save();tgTxt();refresh()};
 $('tgOn').onchange=e=>tgUpd('tgOn',e.target.checked);$('tgW').onchange=e=>tgUpd('tgW',e.target.value);
